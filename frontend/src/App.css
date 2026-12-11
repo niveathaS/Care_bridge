@@ -1,0 +1,276 @@
+/* ==============================
+   CAREBRIDGE - LIGHT THEME
+================================ */
+
+.login-page {
+  min-height: 100vh;
+  box-sizing: border-box;
+  padding: 30px 7%;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(135deg, #eff6ff, #f8fafc);
+  font-family: Arial, sans-serif;
+  color: #172554;
+}
+
+/* Brand */
+
+.login-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.7px;
+  color: #172554;
+}
+
+.brand-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #2563eb;
+  color: white;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 25px;
+}
+
+.brand-highlight {
+  color: #2563eb;
+}
+
+/* Main layout */
+
+.login-layout {
+  flex: 1;
+  width: 100%;
+  max-width: 1150px;
+  margin: 45px auto;
+  display: grid;
+  grid-template-columns: 1fr 420px;
+  align-items: center;
+  gap: 75px;
+}
+
+/* Introduction */
+
+.login-intro {
+  max-width: 570px;
+}
+
+.intro-tag {
+  display: inline-block;
+  padding: 9px 15px;
+  border-radius: 30px;
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+}
+
+.login-intro h1 {
+  font-size: clamp(38px, 5vw, 58px);
+  line-height: 1.15;
+  font-weight: 800;
+  color: #172554;
+  margin: 24px 0 18px;
+}
+
+.login-intro h1 span {
+  display: block;
+  color: #2563eb;
+}
+
+.login-intro p {
+  max-width: 470px;
+  color: #64748b;
+  font-size: 16px;
+  line-height: 1.8;
+}
+
+.intro-footer {
+  margin-top: 35px;
+  color: #475569;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.status-dot {
+  width: 9px;
+  height: 9px;
+  background: #2563eb;
+  border-radius: 50%;
+}
+
+/* Login card */
+
+.login-card {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 38px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 20px;
+  box-shadow: 0 18px 50px rgba(30, 64, 175, 0.09);
+}
+
+.login-heading {
+  margin-bottom: 28px;
+}
+
+.login-heading h2 {
+  font-size: 27px;
+  color: #172554;
+  margin: 0 0 9px;
+}
+
+.login-heading p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
+
+/* Form fields */
+
+.form-group {
+  margin-bottom: 21px;
+}
+
+.form-group label {
+  display: block;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  height: 49px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #172554;
+  font-size: 14px;
+  outline: none;
+  transition: 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+}
+
+/* Password field */
+
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.password-field input {
+  padding-right: 65px;
+}
+
+.show-password {
+  position: absolute;
+  right: 12px;
+  border: none;
+  background: transparent;
+  color: #2563eb;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Error */
+
+.login-error {
+  color: #dc2626;
+  background: #fef2f2;
+  padding: 10px;
+  border-radius: 7px;
+  font-size: 13px;
+}
+
+/* Sign in button */
+
+.login-button {
+  width: 100%;
+  height: 50px;
+  border: none;
+  border-radius: 9px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.login-button:hover {
+  background: #1d4ed8;
+  transform: translateY(-1px);
+}
+
+.login-button span {
+  margin-left: 8px;
+}
+
+/* Footer */
+
+.login-bottom {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+  margin-top: 25px;
+}
+
+.login-footer {
+  text-align: center;
+  color: #94a3b8;
+  font-size: 12px;
+  padding: 15px 0 5px;
+}
+
+/* Responsive */
+
+@media (max-width: 850px) {
+  .login-page {
+    padding: 24px 6%;
+  }
+
+  .login-layout {
+    grid-template-columns: 1fr;
+    gap: 35px;
+    margin: 35px auto;
+  }
+
+  .login-card {
+    max-width: 480px;
+  }
+
+  .login-intro h1 {
+    font-size: 39px;
+  }
+}
+
+@media (max-width: 480px) {
+  .login-card {
+    padding: 25px 20px;
+  }
+
+  .login-intro h1 {
+    font-size: 34px;
+  }
+}

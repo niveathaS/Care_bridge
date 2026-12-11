@@ -1,0 +1,340 @@
+/* CAREBRIDGE - NURSE DASHBOARD */
+
+* {
+    box-sizing: border-box;
+}
+
+.nurse-dashboard {
+    min-height: 100vh;
+    background: #f5f9ff;
+    color: #172554;
+    font-family: Arial, sans-serif;
+}
+
+/* Header */
+
+.nurse-header {
+    background: #ffffff;
+    padding: 18px 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #e5edf8;
+}
+
+.nurse-brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.nurse-brand h2 {
+    margin: 0;
+    font-size: 22px;
+    color: #172554;
+}
+
+.nurse-logo {
+    background: #2563eb;
+    color: white;
+    padding: 9px 12px;
+    border-radius: 10px;
+}
+
+.nurse-header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    color: #475569;
+}
+
+.nurse-header button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    padding: 11px 18px;
+    cursor: pointer;
+}
+
+/* Main */
+
+.nurse-main {
+    max-width: 1350px;
+    margin: auto;
+    padding: 32px 30px;
+}
+
+.nurse-welcome {
+    margin-bottom: 28px;
+}
+
+.nurse-welcome h1 {
+    font-size: 30px;
+    margin: 0 0 8px;
+    color: #172554;
+}
+
+.nurse-welcome p {
+    color: #64748b;
+    margin: 0;
+}
+
+/* Two-column layout */
+
+.nurse-layout {
+    display: grid;
+    grid-template-columns: 280px minmax(0, 1fr);
+    gap: 24px;
+    align-items: start;
+}
+
+.nurse-patient-list {
+    background: #ffffff;
+    padding: 22px;
+    border: 1px solid #e2eaf5;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.04);
+}
+
+.nurse-patient-list h2 {
+    font-size: 18px;
+    margin: 0 0 8px;
+}
+
+.nurse-patient-list>p {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 20px;
+}
+
+.patient-list-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 10px;
+    margin-bottom: 10px;
+    border: 1px solid #e5edf8;
+    border-radius: 10px;
+    background: #ffffff;
+    text-align: left;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.patient-list-item:hover,
+.patient-list-item.selected {
+    background: #eff6ff;
+    border-color: #93c5fd;
+}
+
+.patient-avatar {
+    min-width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: #dbeafe;
+    color: #1d4ed8;
+    font-weight: bold;
+}
+
+.patient-list-info {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.patient-list-info strong {
+    color: #172554;
+    font-size: 13px;
+}
+
+.patient-list-info span {
+    color: #64748b;
+    font-size: 12px;
+}
+
+/* Content */
+
+.nurse-content {
+    min-width: 0;
+}
+
+.nurse-section {
+    background: #ffffff;
+    border: 1px solid #e2eaf5;
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 16px rgba(37, 99, 235, 0.04);
+}
+
+.nurse-section h2 {
+    font-size: 18px;
+    margin: 0 0 14px;
+    color: #172554;
+}
+
+.nurse-section h3 {
+    font-size: 22px;
+    margin: 20px 0;
+}
+
+.nurse-section p {
+    color: #64748b;
+    line-height: 1.6;
+}
+
+.nurse-section-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+}
+
+.nurse-status {
+    background: #dbeafe;
+    color: #1d4ed8;
+    padding: 7px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: bold;
+}
+
+.nurse-patient-details {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px 20px;
+}
+
+/* Webcam */
+
+.webcam-section {
+    background: #ffffff;
+}
+
+.camera-label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: #64748b;
+}
+
+.camera-dot {
+    width: 8px;
+    height: 8px;
+    background: #94a3b8;
+    border-radius: 50%;
+}
+
+.webcam-placeholder {
+    min-height: 260px;
+    background: #eaf2fc;
+    border: 1px dashed #93b4e0;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+}
+
+.camera-icon {
+    font-size: 38px;
+}
+
+.webcam-placeholder h3 {
+    font-size: 18px;
+    margin: 12px 0 4px;
+}
+
+.webcam-placeholder p {
+    margin: 4px;
+    color: #475569;
+}
+
+.webcam-placeholder span {
+    color: #64748b;
+    font-size: 12px;
+    max-width: 350px;
+    line-height: 1.6;
+}
+
+/* Grid */
+
+.nurse-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px;
+}
+
+.nurse-grid .nurse-section {
+    margin-bottom: 0;
+}
+
+.nurse-section label {
+    display: block;
+    margin: 15px 0 8px;
+    font-size: 14px;
+    font-weight: 600;
+}
+
+.nurse-section select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 9px;
+    background: #ffffff;
+    color: #172554;
+}
+
+.nurse-info {
+    color: #2563eb;
+    font-size: 13px;
+}
+
+.care-activities {
+    padding-left: 20px;
+    color: #64748b;
+    line-height: 2;
+}
+
+/* Responsive */
+
+@media (max-width: 900px) {
+    .nurse-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .nurse-patient-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .nurse-patient-list h2,
+    .nurse-patient-list>p {
+        grid-column: 1 / -1;
+    }
+}
+
+@media (max-width: 600px) {
+
+    .nurse-grid,
+    .nurse-patient-list,
+    .nurse-patient-details {
+        grid-template-columns: 1fr;
+    }
+
+    .nurse-header-right {
+        gap: 8px;
+    }
+
+    .nurse-main {
+        padding: 22px 15px;
+    }
+}
