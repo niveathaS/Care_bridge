@@ -338,3 +338,259 @@
         padding: 22px 15px;
     }
 }
+
+/* Communication request alerts */
+
+.communication-alert-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.communication-alert {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    background: #eff6ff;
+    border-left: 4px solid #2563eb;
+    padding: 14px;
+    border-radius: 10px;
+}
+
+.communication-alert strong {
+    color: #1d4ed8;
+    font-size: 14px;
+}
+
+.communication-alert p {
+    margin: 6px 0;
+    color: #475569;
+    font-size: 13px;
+}
+
+.communication-alert small {
+    color: #64748b;
+}
+
+.communication-alert button {
+    background: #2563eb;
+    color: white;
+    border: none;
+    border-radius: 7px;
+    padding: 9px 12px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    flex-shrink: 0;
+}
+
+.communication-alert button:hover {
+    background: #1d4ed8;
+}
+
+.handled-label {
+    color: #15803d;
+    background: #dcfce7;
+    padding: 7px 10px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.no-requests {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 14px;
+    padding: 12px;
+    background: #f8fafc;
+    border-radius: 9px;
+}
+
+.no-requests span {
+    color: #2563eb;
+    font-size: 20px;
+}
+
+.no-requests p {
+    margin: 0;
+    color: #64748b;
+}
+
+@media (max-width: 600px) {
+    .communication-alert {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+}
+
+/* ===== FULL-WIDTH NURSE DASHBOARD ===== */
+
+* {
+    box-sizing: border-box;
+}
+
+.nurse-dashboard {
+    width: 100%;
+    min-height: 100vh;
+    overflow-x: hidden;
+}
+
+.nurse-header {
+    width: 100%;
+    padding: 14px 3%;
+}
+
+.nurse-main {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 28px 3%;
+}
+
+.nurse-welcome {
+    width: 100%;
+    margin-bottom: 24px;
+}
+
+/* Patient list and main content */
+
+.nurse-layout {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 22px;
+    width: 100%;
+    align-items: start;
+}
+
+.nurse-patient-list {
+    width: 100%;
+    min-width: 0;
+}
+
+.nurse-content {
+    width: 100%;
+    min-width: 0;
+}
+
+/* Sections */
+
+.nurse-section,
+.communication-section {
+    width: 100%;
+    min-width: 0;
+}
+
+.nurse-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    width: 100%;
+}
+
+/* Communication board */
+
+.communication-section {
+    padding: 24px;
+    margin-top: 22px;
+}
+
+.communication-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.communication-card {
+    width: 100%;
+    min-width: 0;
+}
+
+.communication-card img {
+    width: 100%;
+    height: 150px;
+    object-fit: contain;
+}
+
+/* Webcam */
+
+.webcam-placeholder {
+    width: 100%;
+}
+
+/* Medium screens */
+
+@media (max-width: 1000px) {
+    .nurse-layout {
+        grid-template-columns: 220px minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .communication-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+/* Mobile screens */
+
+@media (max-width: 700px) {
+    .nurse-main {
+        padding: 18px 14px;
+    }
+
+    .nurse-layout {
+        grid-template-columns: 1fr;
+    }
+
+    .nurse-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .communication-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .nurse-header {
+        padding: 12px 14px;
+    }
+}
+
+/* Prevent horizontal page scrolling */
+
+html,
+body,
+#root {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+.nurse-dashboard {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.nurse-main,
+.nurse-layout,
+.nurse-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.communication-section,
+.communication-grid,
+.nurse-grid {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.communication-card {
+    min-width: 0;
+    overflow-wrap: break-word;
+}

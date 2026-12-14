@@ -147,3 +147,41 @@
         gap: 8px;
     }
 }
+
+/* Prevent horizontal page scrolling */
+
+html,
+body,
+#root {
+    width: 100%;
+    max-width: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-x: hidden;
+}
+
+.nurse-dashboard {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+}
+
+.nurse-main,
+.nurse-layout,
+.nurse-content {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.communication-section,
+.communication-grid,
+.nurse-grid {
+    min-width: 0;
+    max-width: 100%;
+}
+
+.communication-card {
+    min-width: 0;
+    overflow-wrap: break-word;
+}

@@ -1,0 +1,138 @@
+.communication-section {
+    background: #ffffff;
+    padding: 26px;
+    border-radius: 18px;
+    margin-top: 24px;
+    border: 1px solid #e2eefe;
+    box-shadow: 0 4px 18px rgba(37, 99, 235, 0.06);
+}
+
+.communication-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 22px;
+}
+
+.communication-heading h2 {
+    color: #172554;
+    font-size: 21px;
+    margin: 0 0 7px;
+}
+
+.communication-heading p {
+    color: #64748b;
+    font-size: 14px;
+    margin: 0;
+}
+
+.communication-status {
+    background: #eff6ff;
+    color: #2563eb;
+    padding: 8px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.communication-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+}
+
+.communication-card {
+    min-width: 0;
+    border: 2px solid #dbeafe;
+    border-radius: 15px;
+    background: #f8fbff;
+    padding: 12px;
+    cursor: pointer;
+    color: #172554;
+    font-size: 15px;
+    font-weight: 650;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    transition: border-color 0.2s, background 0.2s, transform 0.2s;
+}
+
+.communication-card img {
+    display: block;
+    width: 100%;
+    height: 160px;
+    object-fit: contain;
+    border-radius: 10px;
+}
+
+.communication-card:hover {
+    border-color: #60a5fa;
+    background: #eff6ff;
+    transform: translateY(-2px);
+}
+
+.communication-card.selected {
+    border-color: #2563eb;
+    background: #eff6ff;
+}
+
+.communication-card:focus-visible {
+    outline: 3px solid #93c5fd;
+    outline-offset: 3px;
+}
+
+.communication-confirm {
+    margin-top: 22px;
+    padding: 18px;
+    border-radius: 12px;
+    background: #eff6ff;
+    color: #172554;
+}
+
+.communication-confirm p {
+    margin: 0 0 12px;
+}
+
+.communication-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.communication-actions button {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 8px;
+    background: #2563eb;
+    color: #ffffff;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.communication-actions button:last-child {
+    background: #e2e8f0;
+    color: #334155;
+}
+
+@media (max-width: 800px) {
+    .communication-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 480px) {
+    .communication-section {
+        padding: 16px;
+    }
+
+    .communication-heading {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .communication-card img {
+        height: 120px;
+    }
+}

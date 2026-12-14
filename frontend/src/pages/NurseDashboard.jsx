@@ -1,6 +1,7 @@
 
 import React, { useState } from "react";
 import "./NurseDashboard.css";
+import CommunicationBoard from "../components/CommunicationBoard";
 
 const patients = [
     {
@@ -56,15 +57,47 @@ function NurseDashboard({ onLogout }) {
     const [treatmentStatus, setTreatmentStatus] =
         useState("In Progress");
 
+    const [communicationRequests, setCommunicationRequests] =
+        useState([]);
+
+    // Select a patient
     const handlePatientSelect = (patient) => {
         setSelectedPatient(patient);
         setTreatmentStatus("In Progress");
     };
 
+    // Receive a confirmed patient communication request
+    const handleCommunicationRequest = (request) => {
+        setCommunicationRequests((previous) => [
+            {
+                ...request,
+                requestKey: `${request.patientId}-${Date.now()}`,
+                status: "Pending",
+            },
+            ...previous,
+        ]);
+    };
+
+    // Mark a request as handled
+    const handleRequestHandled = (requestKey) => {
+        setCommunicationRequests((previous) =>
+            previous.map((request) =>
+                request.requestKey === requestKey
+                    ? { ...request, status: "Handled" }
+                    : request
+            )
+        );
+    };
+
+    // Show only the selected patient's requests
+    const patientRequests = communicationRequests.filter(
+        (request) => request.patientId === selectedPatient.id
+    );
+
     return (
         <div className="nurse-dashboard">
 
-            {/* Header */}
+            {/* HEADER */}
             <header className="nurse-header">
                 <div className="nurse-brand">
                     <span className="nurse-logo">✚</span>
@@ -79,15 +112,17 @@ function NurseDashboard({ onLogout }) {
 
             <main className="nurse-main">
 
-                {/* Welcome */}
+                {/* WELCOME */}
                 <section className="nurse-welcome">
                     <h1>Welcome!</h1>
-                    <p>Manage your patients and monitor their care.</p>
+                    <p>
+                        Manage your patients and monitor their care.
+                    </p>
                 </section>
 
-                {/* Patient list and details */}
                 <div className="nurse-layout">
 
+                    {/* ASSIGNED PATIENTS */}
                     <aside className="nurse-patient-list">
                         <h2>Assigned Patients</h2>
                         <p>Select a patient to view details.</p>
@@ -99,7 +134,9 @@ function NurseDashboard({ onLogout }) {
                                         ? "selected"
                                         : ""
                                     }`}
-                                onClick={() => handlePatientSelect(patient)}
+                                onClick={() =>
+                                    handlePatientSelect(patient)
+                                }
                             >
                                 <div className="patient-avatar">
                                     {patient.name.charAt(0)}
@@ -113,12 +150,14 @@ function NurseDashboard({ onLogout }) {
                         ))}
                     </aside>
 
+                    {/* PATIENT DETAILS */}
                     <div className="nurse-content">
 
-                        {/* Selected patient */}
+                        {/* PATIENT PROFILE */}
                         <section className="nurse-section">
                             <div className="nurse-section-heading">
                                 <h2>Patient Profile</h2>
+
                                 <span className="nurse-status">
                                     {selectedPatient.condition}
                                 </span>
@@ -127,17 +166,26 @@ function NurseDashboard({ onLogout }) {
                             <h3>{selectedPatient.name}</h3>
 
                             <div className="nurse-patient-details">
-                                <p>Age: {selectedPatient.age} years</p>
-                                <p>Room: {selectedPatient.room}</p>
-                                <p>Blood Group: {selectedPatient.bloodGroup}</p>
-                                <p>Medical History: {selectedPatient.history}</p>
+                                <p>
+                                    Age: {selectedPatient.age} years
+                                </p>
+                                <p>
+                                    Room: {selectedPatient.room}
+                                </p>
+                                <p>
+                                    Blood Group: {selectedPatient.bloodGroup}
+                                </p>
+                                <p>
+                                    Medical History: {selectedPatient.history}
+                                </p>
                             </div>
                         </section>
 
-                        {/* Patient Webcam */}
+                        {/* PATIENT WEBCAM */}
                         <section className="nurse-section webcam-section">
                             <div className="nurse-section-heading">
                                 <h2>Patient Webcam</h2>
+
                                 <span className="camera-label">
                                     <span className="camera-dot"></span>
                                     Camera Preview
@@ -146,10 +194,13 @@ function NurseDashboard({ onLogout }) {
 
                             <div className="webcam-placeholder">
                                 <div className="camera-icon">📹</div>
+
                                 <h3>Patient Room Camera</h3>
+
                                 <p>
                                     Camera stream for {selectedPatient.name}
                                 </p>
+
                                 <span>
                                     Patient camera connection will be
                                     configured during backend integration.
@@ -157,12 +208,22 @@ function NurseDashboard({ onLogout }) {
                             </div>
                         </section>
 
-                        {/* Treatment and medication */}
+                        {/* PATIENT COMMUNICATION BOARD */}
+                        <CommunicationBoard
+                            patientId={selectedPatient.id}
+                            onRequest={handleCommunicationRequest}
+                        />
+
+                        {/* TREATMENT AND MEDICATION */}
                         <div className="nurse-grid">
 
+                            {/* ONGOING TREATMENT */}
                             <section className="nurse-section">
                                 <h2>Ongoing Treatment</h2>
-                                <p>Update the patient's treatment progress.</p>
+
+                                <p>
+                                    Update the patient's treatment progress.
+                                </p>
 
                                 <label>Treatment Status</label>
 
@@ -178,24 +239,86 @@ function NurseDashboard({ onLogout }) {
                                 </select>
                             </section>
 
+                            {/* MEDICATION */}
                             <section className="nurse-section">
                                 <h2>Medication Schedule</h2>
+
                                 <p>
                                     Prescribed medication and dosage
                                     information.
                                 </p>
+
                                 <span className="nurse-info">
                                     Medication details will appear here.
                                 </span>
                             </section>
 
+                            {/* EMERGENCY ALERTS AND REQUESTS */}
                             <section className="nurse-section">
-                                <h2>Emergency Alerts</h2>
-                                <p>No active alerts.</p>
+                                <h2>Emergency Alerts & Requests</h2>
+
+                                <p>
+                                    Communication requests from{" "}
+                                    <strong>{selectedPatient.name}</strong>
+                                </p>
+
+                                {patientRequests.length === 0 ? (
+                                    <div className="no-requests">
+                                        <span>✓</span>
+                                        <p>
+                                            No communication requests yet.
+                                        </p>
+                                    </div>
+                                ) : (
+                                    <div className="communication-alert-list">
+                                        {patientRequests.map((request) => (
+                                            <div
+                                                className="communication-alert"
+                                                key={request.requestKey}
+                                            >
+                                                <div>
+                                                    <strong>
+                                                        {request.message}
+                                                    </strong>
+
+                                                    <p>
+                                                        Room{" "}
+                                                        {selectedPatient.room}
+                                                    </p>
+
+                                                    <small>
+                                                        {new Date(
+                                                            request.createdAt
+                                                        ).toLocaleTimeString()}
+                                                    </small>
+                                                </div>
+
+                                                {request.status === "Pending" ? (
+                                                    <button
+                                                        type="button"
+                                                        onClick={() =>
+                                                            handleRequestHandled(
+                                                                request.requestKey
+                                                            )
+                                                        }
+                                                    >
+                                                        Mark Handled
+                                                    </button>
+                                                ) : (
+                                                    <span className="handled-label">
+                                                        Handled
+                                                    </span>
+                                                )}
+                                            </div>
+                                        ))}
+                                    </div>
+                                )}
                             </section>
 
+                            {/* DAILY CARE ACTIVITIES */}
                             <section className="nurse-section">
                                 <h2>Daily Care Activities</h2>
+
                                 <ul className="care-activities">
                                     <li>Patient comfort check</li>
                                     <li>Medication administration</li>
