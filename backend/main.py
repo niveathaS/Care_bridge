@@ -37,3 +37,5 @@ def health_check():
     return {
         "status": "healthy"
     }
+from care_workflow import router as care_router
+app.include_router(care_router)

@@ -1,6 +1,12 @@
+import PatientRequestFeed from '../components/PatientRequestFeed';
 
-import React, { useState } from "react";
+import { useState } from "react";
 import "./NurseDashboard.css";
+import "./NurseWorkspace.css";
+import "./WorkspaceThemes.css";
+import "./PortalIllustrations.css";
+import ThemeSwitch from "../components/ThemeSwitch";
+import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
 import CommunicationBoard from "../components/CommunicationBoard";
 
 const patients = [
@@ -24,7 +30,7 @@ const patients = [
     },
     {
         id: 3,
-        name: "Ramesh Kumar",
+        name: "Ramesh Raj",
         age: 72,
         room: "206",
         bloodGroup: "B+",
@@ -52,80 +58,67 @@ const patients = [
 ];
 
 function NurseDashboard({ onLogout }) {
+    const [theme, setTheme] = useWorkspaceTheme();
     const [selectedPatient, setSelectedPatient] = useState(patients[0]);
 
     const [treatmentStatus, setTreatmentStatus] =
         useState("In Progress");
 
-    const [communicationRequests, setCommunicationRequests] =
-        useState([]);
+    const [requestRefresh, setRequestRefresh] = useState(0);
 
-    // Select a patient
     const handlePatientSelect = (patient) => {
         setSelectedPatient(patient);
         setTreatmentStatus("In Progress");
     };
 
-    // Receive a confirmed patient communication request
-    const handleCommunicationRequest = (request) => {
-        setCommunicationRequests((previous) => [
-            {
-                ...request,
-                requestKey: `${request.patientId}-${Date.now()}`,
-                status: "Pending",
-            },
-            ...previous,
-        ]);
-    };
-
-    // Mark a request as handled
-    const handleRequestHandled = (requestKey) => {
-        setCommunicationRequests((previous) =>
-            previous.map((request) =>
-                request.requestKey === requestKey
-                    ? { ...request, status: "Handled" }
-                    : request
-            )
-        );
-    };
-
-    // Show only the selected patient's requests
-    const patientRequests = communicationRequests.filter(
-        (request) => request.patientId === selectedPatient.id
-    );
+    const handleRequestSent = () => setRequestRefresh(previous => previous + 1);
 
     return (
-        <div className="nurse-dashboard">
+        <div className="nurse-dashboard" data-theme={theme}>
 
             {/* HEADER */}
             <header className="nurse-header">
                 <div className="nurse-brand">
-                    <span className="nurse-logo">✚</span>
-                    <h2>CAREBRIDGE</h2>
+                    <span className="nurse-logo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+                            <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" />
+                        </svg>
+                    </span>
+                    <div className="nurse-brand-text">
+                        <strong>CareBridge</strong>
+                        <span>Clinical workspace</span>
+                    </div>
                 </div>
 
                 <div className="nurse-header-right">
-                    <span>Nurse Portal</span>
-                    <button onClick={onLogout}>Logout</button>
+                    <span className="workspace-role">Nurse portal</span>
+                    <ThemeSwitch theme={theme} onChange={setTheme} />
+                    <button type="button" onClick={onLogout}>Sign out</button>
                 </div>
             </header>
 
             <main className="nurse-main">
-
-                {/* WELCOME */}
+                {/* WORKSPACE OVERVIEW */}
                 <section className="nurse-welcome">
-                    <h1>Welcome!</h1>
-                    <p>
-                        Manage your patients and monitor their care.
-                    </p>
+                    <div>
+                        <span className="workspace-eyebrow">Nursing workspace</span>
+                        <h1>Patient care overview</h1>
+                        <p>Review communication requests and patient information.</p>
+                    </div>
+                    <nav className="workspace-nav" aria-label="Workspace sections">
+                        <a href="#patient-requests">Requests</a>
+                        <a href="#assigned-patients">Patients</a>
+                    </nav>
                 </section>
 
-                <div className="nurse-layout">
+                <div id="patient-requests"><PatientRequestFeed key={requestRefresh} /></div>
+
+                <div className="nurse-layout" id="assigned-patients">
 
                     {/* ASSIGNED PATIENTS */}
                     <aside className="nurse-patient-list">
                         <h2>Assigned Patients</h2>
-                        <p>Select a patient to view details.</p>
+                        <p>Sample patient list · Select a profile.</p>
 
                         {patients.map((patient) => (
                             <button
@@ -134,6 +127,8 @@ function NurseDashboard({ onLogout }) {
                                         ? "selected"
                                         : ""
                                     }`}
+                                type="button"
+                                aria-pressed={selectedPatient.id === patient.id}
                                 onClick={() =>
                                     handlePatientSelect(patient)
                                 }
@@ -188,30 +183,27 @@ function NurseDashboard({ onLogout }) {
 
                                 <span className="camera-label">
                                     <span className="camera-dot"></span>
-                                    Camera Preview
+                                    Not connected
                                 </span>
                             </div>
 
                             <div className="webcam-placeholder">
-                                <div className="camera-icon">📹</div>
-
-                                <h3>Patient Room Camera</h3>
-
-                                <p>
-                                    Camera stream for {selectedPatient.name}
-                                </p>
-
-                                <span>
-                                    Patient camera connection will be
-                                    configured during backend integration.
-                                </span>
+                                <div className="camera-icon" aria-hidden="true">
+                                    <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+                                        <rect x="2" y="6" width="14" height="12" rx="2" />
+                                        <path d="m16 10 6-3v10l-6-3" />
+                                    </svg>
+                                </div>
+                                <h3>Patient room camera</h3>
+                                <p>Camera feed is not configured for this workspace.</p>
                             </div>
                         </section>
 
                         {/* PATIENT COMMUNICATION BOARD */}
                         <CommunicationBoard
+                            key={selectedPatient.id}
                             patientId={selectedPatient.id}
-                            onRequest={handleCommunicationRequest}
+                            onRequestSent={handleRequestSent}
                         />
 
                         {/* TREATMENT AND MEDICATION */}
@@ -253,66 +245,10 @@ function NurseDashboard({ onLogout }) {
                                 </span>
                             </section>
 
-                            {/* EMERGENCY ALERTS AND REQUESTS */}
                             <section className="nurse-section">
-                                <h2>Emergency Alerts & Requests</h2>
-
-                                <p>
-                                    Communication requests from{" "}
-                                    <strong>{selectedPatient.name}</strong>
-                                </p>
-
-                                {patientRequests.length === 0 ? (
-                                    <div className="no-requests">
-                                        <span>✓</span>
-                                        <p>
-                                            No communication requests yet.
-                                        </p>
-                                    </div>
-                                ) : (
-                                    <div className="communication-alert-list">
-                                        {patientRequests.map((request) => (
-                                            <div
-                                                className="communication-alert"
-                                                key={request.requestKey}
-                                            >
-                                                <div>
-                                                    <strong>
-                                                        {request.message}
-                                                    </strong>
-
-                                                    <p>
-                                                        Room{" "}
-                                                        {selectedPatient.room}
-                                                    </p>
-
-                                                    <small>
-                                                        {new Date(
-                                                            request.createdAt
-                                                        ).toLocaleTimeString()}
-                                                    </small>
-                                                </div>
-
-                                                {request.status === "Pending" ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() =>
-                                                            handleRequestHandled(
-                                                                request.requestKey
-                                                            )
-                                                        }
-                                                    >
-                                                        Mark Handled
-                                                    </button>
-                                                ) : (
-                                                    <span className="handled-label">
-                                                        Handled
-                                                    </span>
-                                                )}
-                                            </div>
-                                        ))}
-                                    </div>
-                                )}
+                                <h2>Request activity</h2>
+                                <p>Confirmed patient requests are listed in the shared request feed.</p>
+                                <a className="request-activity-link" href="#patient-requests">View patient requests ↑</a>
                             </section>
 
                             {/* DAILY CARE ACTIVITIES */}
