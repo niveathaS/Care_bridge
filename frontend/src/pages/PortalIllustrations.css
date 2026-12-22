@@ -1,0 +1,65 @@
+/* Communication artwork stays inside the existing selection areas. */
+.nurse-dashboard .communication-card .need-illustration {
+    width: clamp(76px, 9vw, 120px);
+    height: auto;
+}
+.nurse-dashboard .communication-card {
+    min-height: 128px;
+    padding: 8px 12px 14px;
+    gap: 4px;
+    border-radius: 14px;
+}
+.nurse-dashboard .communication-card span { font-size: 15px; font-weight: 650; }
+.assist-page .assist-board .need-illustration {
+    width: clamp(40px, 7vw, 94px);
+    max-width: 36%;
+    max-height: 95%;
+    height: auto;
+    flex-shrink: 0;
+}
+@media (max-width: 540px) {
+    .assist-page .assist-board .need-illustration { width: 42px; max-width: 45%; max-height: 65%; }
+}
+
+/* Keep pending emergency requests distinct in the shared feed. */
+.request-badges { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.emergency-badge {
+    display: inline-flex;
+    padding: 5px 10px;
+    border: 1px solid var(--need-border);
+    border-radius: 20px;
+    background: var(--need-bg);
+    color: var(--need-ink);
+    font-size: .8rem;
+    font-weight: 700;
+}
+.nurse-dashboard .request-feed-card.need-emergency {
+    border-left: 4px solid var(--need-strong);
+}
+.nurse-dashboard .request-feed-card.need-emergency .request-need-title,
+.nurse-dashboard .request-feed-card.need-emergency .request-need-icon { color: var(--need-ink); }
+.nurse-dashboard .emergency-filter-notice {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+    border: 1px solid #d78b98;
+    border-radius: 10px;
+    background: #fce8eb;
+    color: #8f1c2d;
+}
+.nurse-dashboard[data-theme="dark"] .emergency-filter-notice { background: #44252e; color: #ffb5be; }
+.emergency-filter-notice button {
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    padding: 7px 10px;
+    color: inherit;
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+.communication-feedback { margin-top: 12px; font-size: 14px; }
+.communication-feedback a, .request-activity-link { color: var(--cw-teal-dark); font-weight: 600; }

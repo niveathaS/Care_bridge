@@ -1,0 +1,91 @@
+.request-feed { margin-bottom: 20px; }
+.request-feed-heading, .request-feed-card-heading, .request-actions, .request-filters {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.request-feed-heading, .request-feed-card-heading { justify-content: space-between; }
+.request-count, .request-status {
+    border-radius: 20px; padding: 5px 12px; font-size: .85rem; font-weight: 600;
+    background: #e0edf3; color: #24495c;
+}
+.request-status.status-pending { background: #fff0d2; color: #704200; }
+.request-status.status-acknowledged { background: #d9eafa; color: #204b76; }
+.request-status.status-resolved { background: #dff2e6; color: #245b38; }
+.request-filters { margin: 16px 0; align-items: end; }
+.request-filters label { display: grid; gap: 5px; font-weight: 600; }
+.request-filters select {
+    padding: 8px 12px; border: 1px solid #9db4c0; border-radius: 8px;
+    background: white; color: #18384b; font: inherit;
+}
+.request-feed-list { display: grid; gap: 12px; margin-bottom: 12px; }
+.request-feed-card { border: 1px solid #cbdce3; border-radius: 12px; padding: 14px; background: #f8fbfc; }
+.request-feed-card p { margin: 6px 0; }
+.request-actions { margin-top: 10px; }
+.request-actions button, .request-feed [role="alert"] button {
+    font: inherit; cursor: pointer; border: 1px solid #7799a9; border-radius: 8px;
+    background: white; color: #184b62; padding: 7px 12px;
+}
+.request-actions button:disabled { opacity: .6; cursor: wait; }
+.request-history { padding-left: 22px; margin-bottom: 0; }
+.request-feed :focus-visible { outline: 3px solid #126c83; outline-offset: 2px; }
+
+
+/* Full-card request colors */
+.nurse-dashboard .request-feed-card.need-basic {
+    --request-start: #125638;
+    --request-end: #21734e;
+    --request-text: #fff;
+    --request-ink: #145536;
+    --request-edge: #125638;
+    --request-focus: #fff;
+}
+.nurse-dashboard .request-feed-card.need-comfort {
+    --request-start: #ff782b;
+    --request-end: #ff5f1f;
+    --request-text: #391706;
+    --request-ink: #652a08;
+    --request-edge: #c7470a;
+    --request-focus: #652a08;
+}
+.nurse-dashboard .request-feed-card.need-emergency {
+    --request-start: #d2042d;
+    --request-end: #b50029;
+    --request-text: #fff;
+    --request-ink: #970021;
+    --request-edge: #930020;
+    --request-focus: #fff;
+}
+.nurse-dashboard[data-theme] .request-feed-card[class*="need-"] {
+    background: linear-gradient(115deg, var(--request-start), var(--request-end));
+    border: 1px solid var(--request-edge);
+    border-left: 5px solid var(--request-edge);
+    color: var(--request-text);
+    padding: 17px;
+    box-shadow: 0 3px 8px #172d3d20;
+}
+.nurse-dashboard[data-theme] .request-feed-card[class*="need-"] :is(
+    .request-need-title, .request-need-icon, p, small, .request-history
+) { color: var(--request-text); }
+.nurse-dashboard[data-theme] .request-feed-card[class*="need-"] .request-status,
+.nurse-dashboard[data-theme] .request-feed-card[class*="need-"] .emergency-badge {
+    background: #fff;
+    color: var(--request-ink);
+    border: 1px solid #ffffffb3;
+}
+.nurse-dashboard[data-theme] .request-feed-card.need-emergency .emergency-badge {
+    background: #970021;
+    color: #fff;
+    border-color: #970021;
+}
+.nurse-dashboard[data-theme] .request-feed-card[class*="need-"] .request-actions button {
+    background: #ffffffc9;
+    border-color: var(--request-edge);
+    color: var(--request-ink);
+}
+.nurse-dashboard[data-theme] .request-feed-card[class*="need-"] .request-actions .request-primary {
+    background: var(--request-ink);
+    color: #fff;
+    border-color: var(--request-ink);
+}
+.nurse-dashboard[data-theme] .request-feed-card[class*="need-"] :focus-visible {
+    outline-color: var(--request-focus);
+}
