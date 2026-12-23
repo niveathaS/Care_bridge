@@ -37,3 +37,19 @@ def health_check():
     return {
         "status": "healthy"
     }
+from care_workflow import router as care_router
+from patient_requests import router as patient_router
+app.include_router(care_router)
+app.include_router(patient_router)
+
+from care_workspace import router as workspace_router
+app.include_router(workspace_router)
+
+from observation_alerts import router as observation_router
+app.include_router(observation_router)
+
+from live_media import router as live_router
+app.include_router(live_router)
+
+from noise_alerts import router as noise_router
+app.include_router(noise_router)

@@ -7,5 +7,6 @@ export default defineConfig({
     // Remove this `apply` property to enable devtools for build as well
     apply: 'serve',
   },
+  server: { proxy: { "/care": "http://127.0.0.1:8000", "/patient-assist": "http://127.0.0.1:8000" } },
   plugins: [react()],
 })

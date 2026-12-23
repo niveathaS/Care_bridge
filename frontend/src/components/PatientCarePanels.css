@@ -1,0 +1,73 @@
+.patient-care-panels { margin-top: 22px; display: grid; gap: 12px; }
+.care-panel-heading { display: flex; align-items: end; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.care-panel-heading h2 { margin: 3px 0 0; letter-spacing: -.035em; }
+.care-panel-heading p, .care-panel p { margin: 3px 0 0; color: var(--ws-muted); font-size: 14px; }
+.care-panel-heading a { color: var(--ws-accent); font-size: 13px; font-weight: 600; }
+.care-panel-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.care-panel, .care-activity {
+    border: 1px solid var(--ws-line);
+    border-radius: 14px;
+    background: var(--ws-surface);
+    padding: 16px;
+}
+.care-panel-label { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 16px; }
+.care-panel-icon {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    color: var(--ws-accent);
+    background: var(--ws-accent-soft);
+}
+.care-connection {
+    display: inline-block;
+    margin: 12px 0 3px;
+    padding: 3px 9px;
+    border: 1px solid var(--ws-line);
+    border-radius: 20px;
+    color: var(--ws-muted);
+    background: var(--ws-soft);
+    font-size: 12px;
+    font-weight: 600;
+}
+.care-field { display: grid; gap: 5px; margin-top: 12px; font-size: 13px; font-weight: 600; color: var(--ws-muted); }
+.care-field select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1px solid var(--ws-line);
+    border-radius: 9px;
+    background: var(--ws-surface);
+    color: var(--ws-ink);
+    font: inherit;
+}
+.care-panel-actions { margin: 10px 0 5px; }
+.care-save {
+    border: 1px solid #116b70;
+    border-radius: 9px;
+    background: #116b70;
+    color: #fff;
+    padding: 8px 13px;
+    font-weight: 600;
+}
+.care-panel small, .checklist-caption { color: var(--ws-muted); font-size: 12px; }
+.checklist-caption { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; margin: 12px 0 5px; }
+.care-checklist { list-style: none; padding: 0; margin: 0; display: grid; gap: 5px; }
+.care-checklist label { display: flex; gap: 9px; align-items: start; padding: 7px 0; font-size: 14px; }
+.care-checklist input { accent-color: #116b70; width: 17px; height: 17px; margin: 2px 0 0; flex-shrink: 0; }
+.care-message {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 10px 12px;
+    border: 1px solid var(--ws-line);
+    border-radius: 9px;
+    background: var(--ws-soft);
+    color: var(--ws-ink);
+    font-size: 14px;
+}
+.care-error { border-left: 4px solid #d2042d; }
+.care-activity summary { cursor: pointer; font-weight: 600; }
+.care-activity ol { margin: 8px 0 0; padding-left: 20px; color: var(--ws-muted); font-size: 13px; }
+@media (max-width: 650px) { .care-panel-grid { grid-template-columns: 1fr; } }

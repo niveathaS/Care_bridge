@@ -1,0 +1,30 @@
+.theme-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--theme-line, #c6d6de);
+    border-radius: 10px;
+    background: var(--theme-surface, #fff);
+}
+.theme-switch button,
+.assist-page .theme-switch button,
+.nurse-dashboard .theme-switch button {
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--theme-text, #294553);
+    font: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 7px 11px;
+    margin: 0;
+    cursor: pointer;
+}
+.theme-switch button[aria-pressed="true"],
+.assist-page .theme-switch button[aria-pressed="true"],
+.nurse-dashboard .theme-switch button[aria-pressed="true"] {
+    background: #116b70;
+    color: white;
+}
+.theme-switch button:focus-visible { outline: 3px solid #16858a; outline-offset: 2px; }

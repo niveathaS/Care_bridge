@@ -1,6 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
+import CareIllustration from "../components/CareIllustration";
+import ThemeSwitch from "../components/ThemeSwitch";
+import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
+import "./Login.css";
 
 function Login({ onLogin }) {
+    const [theme, setTheme] = useWorkspaceTheme();
     const [username, setUsername] = useState("");
     const [password, setPassword] = useState("");
     const [role, setRole] = useState("guardian");
@@ -35,119 +40,76 @@ function Login({ onLogin }) {
     };
 
     return (
-        <div className="login-page">
-
-            {/* Brand */}
-            <header className="login-brand">
-                <div className="brand-icon">✚</div>
-                <span>CARE<span className="brand-highlight">BRIDGE</span></span>
+        <div className="login-page portal-login" data-theme={theme}>
+            <header className="portal-header">
+                <div className="portal-brand">
+                    <span className="portal-mark" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="25" height="25" fill="currentColor">
+                            <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" />
+                        </svg>
+                    </span>
+                    <div><strong>CareBridge</strong><span>Care workspace</span></div>
+                </div>
+                <ThemeSwitch theme={theme} onChange={setTheme} />
             </header>
 
-            <main className="login-layout">
-
-                {/* Left section */}
-                <section className="login-intro">
-                    <span className="intro-tag">
-                        INTELLIGENT PATIENT CARE
-                    </span>
-
-                    <h1>
-                        Every Patient Has
-                        <span> a Way to Be Heard.</span>
-                    </h1>
-
-                    <p>
-                        Intelligent Patient Monitoring & Care Management.
-                        Connecting patients, guardians and caregivers
-                        through smarter, more compassionate care.
-                    </p>
-
-                    <div className="intro-footer">
-                        <span className="status-dot"></span>
-                        Connected Care. Better Outcomes.
+            <main className="portal-layout">
+                <section className="portal-intro">
+                    <span className="portal-kicker"><span /> Patient care workspace</span>
+                    <h1>Every patient deserves a way to be heard.</h1>
+                    <p>Connect patients, nurses and guardians through a shared communication workspace.</p>
+                    <div className="portal-art"><CareIllustration /></div>
+                    <div className="portal-intro-caption">
+                        <span className="portal-caption-mark" aria-hidden="true">✚</span>
+                        <div><strong>Connected care</strong><span>Patient communication and care team updates</span></div>
                     </div>
                 </section>
 
-                {/* Right login card */}
-                <section className="login-card">
-
-                    <div className="login-heading">
-                        <h2>Welcome Back!</h2>
-                        <p>Sign in to access your care dashboard.</p>
+                <section className="portal-card" aria-labelledby="portal-signin-title">
+                    <div className="portal-card-heading">
+                        <span className="portal-kicker">Care team access</span>
+                        <h2 id="portal-signin-title">Sign in</h2>
+                        <p>Choose your role to open your workspace.</p>
                     </div>
-
                     <form onSubmit={handleLogin}>
-
-                        <div className="form-group">
-                            <label>Login as</label>
-                            <select
-                                value={role}
-                                onChange={(e) => {
-                                    setRole(e.target.value);
-                                    setError("");
-                                }}
-                            >
-                                <option value="guardian">Guardian</option>
-                                <option value="nurse">Nurse</option>
-                            </select>
+                        <fieldset className="portal-roles">
+                            <legend>Role</legend>
+                            <div className="portal-role-options">
+                                {[["guardian", "Guardian"], ["nurse", "Nurse"]].map(([value, label]) =>
+                                    <button type="button" key={value} aria-pressed={role === value}
+                                        onClick={() => { setRole(value); setError(""); }}>
+                                        {label}
+                                    </button>
+                                )}
+                            </div>
+                        </fieldset>
+                        <div className="portal-field">
+                            <label htmlFor="portal-username">Username</label>
+                            <input id="portal-username" autoComplete="username" placeholder="Enter your username"
+                                value={username} onChange={e => setUsername(e.target.value)} required />
                         </div>
-
-                        <div className="form-group">
-                            <label>Username</label>
-                            <input
-                                type="text"
-                                placeholder="Enter your username"
-                                value={username}
-                                onChange={(e) => setUsername(e.target.value)}
-                                required
-                            />
-                        </div>
-
-                        <div className="form-group">
-                            <label>Password</label>
-
-                            <div className="password-field">
-                                <input
-                                    type={showPassword ? "text" : "password"}
-                                    placeholder="Enter your password"
-                                    value={password}
-                                    onChange={(e) => setPassword(e.target.value)}
-                                    required
-                                />
-
-                                <button
-                                    type="button"
-                                    className="show-password"
-                                    onClick={() => setShowPassword(!showPassword)}
-                                >
+                        <div className="portal-field">
+                            <label htmlFor="portal-password">Password</label>
+                            <div className="portal-password">
+                                <input id="portal-password" type={showPassword ? "text" : "password"}
+                                    autoComplete="current-password" placeholder="Enter your password"
+                                    value={password} onChange={e => setPassword(e.target.value)} required />
+                                <button type="button" onClick={() => setShowPassword(!showPassword)}
+                                    aria-label={showPassword ? "Hide password" : "Show password"}>
                                     {showPassword ? "Hide" : "Show"}
                                 </button>
                             </div>
                         </div>
-
-                        {error && (
-                            <p className="login-error">{error}</p>
-                        )}
-
-                        <button type="submit" className="login-button">
-                            Sign In
-                            <span> →</span>
-                        </button>
-
+                        {error && <p className="portal-error" role="alert">{error}</p>}
+                        <button className="portal-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
                     </form>
-
-                    <div className="login-bottom">
-                        Secure access for patients' care teams.
+                    <div className="portal-patient-link">
+                        <span>Patient workspace</span>
+                        <a href="?patient=1" target="_blank" rel="noreferrer">Open patient communication <span aria-hidden="true">↗</span></a>
                     </div>
-
                 </section>
-
             </main>
-
-            <footer className="login-footer">
-                © 2026 CAREBRIDGE | Intelligent Patient Care Platform
-            </footer>
-
+            <footer className="portal-footer">CareBridge · Patient care workspace</footer>
         </div>
     );
 }

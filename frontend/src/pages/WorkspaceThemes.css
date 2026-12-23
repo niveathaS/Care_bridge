@@ -1,0 +1,103 @@
+.nurse-dashboard {
+    --theme-bg: #f2f6f8;
+    --theme-surface: #fff;
+    --theme-text: #172d3d;
+    --theme-muted: #516675;
+    --theme-line: #d6e2e7;
+    color-scheme: light;
+}
+.nurse-dashboard[data-theme="dark"] {
+    --theme-bg: #101c25;
+    --theme-surface: #1b2b36;
+    --theme-text: #ecf4f7;
+    --theme-muted: #b0c4ce;
+    --theme-line: #405766;
+    --cw-ink: #ecf4f7;
+    --cw-muted: #b0c4ce;
+    --cw-line: #405766;
+    --cw-soft: #243c45;
+    --cw-teal-dark: #91d8d7;
+    background: var(--theme-bg);
+    color: var(--theme-text);
+    color-scheme: dark;
+}
+.nurse-dashboard .nurse-header .theme-switch button {
+    padding: 7px 11px;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--theme-text);
+    font-size: 13px;
+    margin: 0;
+}
+.nurse-dashboard .nurse-header .theme-switch button[aria-pressed="true"] {
+    background: #116b70;
+    color: #fff;
+}
+.nurse-dashboard .communication-card.need-basic,
+.nurse-dashboard .communication-card.need-comfort,
+.nurse-dashboard .communication-card.need-emergency {
+    background: var(--need-bg);
+    color: var(--need-ink);
+    border: 2px solid var(--need-border);
+    padding: 18px 10px;
+    gap: 8px;
+}
+.nurse-dashboard .communication-card:hover,
+.nurse-dashboard .communication-card.selected {
+    border-color: var(--need-strong);
+    box-shadow: inset 0 0 0 1px var(--need-strong);
+}
+.nurse-dashboard .communication-card .need-icon { width: 54px; height: 54px; }
+.nurse-dashboard .request-feed-card {
+    border-left-color: var(--need-strong);
+}
+.request-need-title { display: inline-flex; align-items: center; gap: 8px; }
+.request-need-icon { width: 25px; height: 25px; color: var(--need-ink); }
+.nurse-dashboard .request-feed-card.need-emergency .request-need-title { color: var(--need-ink); }
+.nurse-dashboard[data-theme="dark"] .nurse-header,
+.nurse-dashboard[data-theme="dark"] .nurse-section,
+.nurse-dashboard[data-theme="dark"] .nurse-patient-list,
+.nurse-dashboard[data-theme="dark"] .communication-section,
+.nurse-dashboard[data-theme="dark"] .workspace-nav a,
+.nurse-dashboard[data-theme="dark"] .nurse-header button,
+.nurse-dashboard[data-theme="dark"] .request-filters select,
+.nurse-dashboard[data-theme="dark"] .nurse-section select,
+.nurse-dashboard[data-theme="dark"] .patient-list-item,
+.nurse-dashboard[data-theme="dark"] .request-actions button {
+    background: var(--theme-surface);
+    color: var(--theme-text);
+    border-color: var(--theme-line);
+}
+.nurse-dashboard[data-theme="dark"] .nurse-patient-details p,
+.nurse-dashboard[data-theme="dark"] .webcam-placeholder,
+.nurse-dashboard[data-theme="dark"] .request-empty,
+.nurse-dashboard[data-theme="dark"] .request-feed-card,
+.nurse-dashboard[data-theme="dark"] .no-requests,
+.nurse-dashboard[data-theme="dark"] .communication-confirm {
+    background: #22343f;
+    color: var(--theme-text);
+    border-color: var(--theme-line);
+}
+.nurse-dashboard[data-theme="dark"] .request-feed-card { border-left-color: var(--need-strong); }
+.nurse-dashboard[data-theme="dark"] .patient-list-item.selected,
+.nurse-dashboard[data-theme="dark"] .patient-list-item:hover,
+.nurse-dashboard[data-theme="dark"] .workspace-nav a:hover { background: #29414b; }
+.nurse-dashboard[data-theme="dark"] .patient-avatar { background: #29414b; color: #a2dedb; }
+.nurse-dashboard[data-theme="dark"] .request-actions .request-primary,
+.nurse-dashboard[data-theme="dark"] .nurse-header .theme-switch button[aria-pressed="true"] {
+    background: #116b70;
+    color: #fff;
+}
+.nurse-dashboard[data-theme="dark"] .nurse-header .theme-switch button:not([aria-pressed="true"]) {
+    background: transparent;
+    border: 0;
+}
+.nurse-dashboard[data-theme="dark"] .request-status.status-pending { background: #49351c; color: #ffda9f; }
+.nurse-dashboard[data-theme="dark"] .request-status.status-acknowledged { background: #203b54; color: #b9dcff; }
+.nurse-dashboard[data-theme="dark"] .request-status.status-resolved { background: #203e2d; color: #b3ebc4; }
+@media (max-width: 600px) {
+    .nurse-dashboard .nurse-header { flex-wrap: wrap; }
+    .nurse-dashboard .nurse-header-right { flex-wrap: wrap; }
+    .nurse-dashboard .communication-card .need-icon { width: 42px; height: 42px; }
+}
