@@ -105,7 +105,7 @@ function Login({ onLogin }) {
                     </form>
                     <div className="portal-patient-link">
                         <span>Patient workspace</span>
-                        <strong>Available in the nurse workspace</strong>
+                        <a href="?patient=1" target="_blank" rel="noreferrer">Open patient communication <span aria-hidden="true">↗</span></a>
                     </div>
                 </section>
             </main>

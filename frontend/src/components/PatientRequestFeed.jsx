@@ -1,83 +1,117 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import "./PatientRequestFeed.css";
-
 import { needById } from "./communicationNeeds";
 import NeedIcon from "./NeedIcon";
+import "./PatientRequestFeed.css";
 
-const statuses = { pending: "Pending", acknowledged: "Acknowledged", resolved: "Resolved" };
+const labels = { pending: "Pending", acknowledged: "Acknowledged", resolved: "Resolved" };
+const views = [
+    ["open", "Open"], ["emergency", "Emergency"], ["pending", "Pending"],
+    ["acknowledged", "Acknowledged"], ["resolved", "Resolved"], ["all", "All"],
+];
 
 function formatTime(value) {
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? "Time unavailable" : date.toLocaleString();
 }
 
-export default function PatientRequestFeed() {
+export default function PatientRequestFeed({ patient, onSelectPatient, view, onViewChange }) {
     const [rows, setRows] = useState([]);
+    const [loaded, setLoaded] = useState(false);
     const [connectionError, setConnectionError] = useState("");
     const [actionError, setActionError] = useState("");
-    const [status, setStatus] = useState("open");
-    const [patient, setPatient] = useState("all");
-    const [history, setHistory] = useState({});
+    const [lastUpdated, setLastUpdated] = useState(null);
     const [busy, setBusy] = useState(null);
-    const [loaded, setLoaded] = useState(false);
-    const fetching = useRef(false);
+    const [confirming, setConfirming] = useState(null);
+    const [history, setHistory] = useState({});
+    const controller = useRef(null);
+    const busyRef = useRef(false);
 
     const refresh = useCallback(async () => {
-        if (fetching.current) return;
-        fetching.current = true;
+        if (controller.current) return;
+        const current = new AbortController();
+        controller.current = current;
+        let timedOut = false;
+        const timeout = setTimeout(() => { timedOut = true; current.abort(); }, 8000);
         try {
-            const response = await fetch("/care/requests");
+            const response = await fetch("/care/requests", { signal: current.signal });
             if (!response.ok) throw new Error();
-            setRows(await response.json());
+            const data = await response.json();
+            if (controller.current !== current) return;
+            setRows(data);
             setLoaded(true);
+            setLastUpdated(new Date());
             setConnectionError("");
         } catch {
-            setConnectionError("Request feed unavailable. Check the backend.");
+            if (!current.signal.aborted || timedOut) setConnectionError("Request updates are unavailable. Displayed information may be out of date.");
         } finally {
-            fetching.current = false;
+            clearTimeout(timeout);
+            if (controller.current === current) controller.current = null;
         }
     }, []);
 
     useEffect(() => {
         const initial = setTimeout(refresh, 0);
-        const timer = setInterval(refresh, 2000);
-        return () => { clearTimeout(initial); clearInterval(timer); };
+        const timer = setInterval(() => { if (!busyRef.current) refresh(); }, 3000);
+        return () => {
+            clearTimeout(initial);
+            clearInterval(timer);
+            controller.current?.abort();
+            controller.current = null;
+        };
     }, [refresh]);
 
-    const patients = useMemo(() => {
-        const unique = new Map();
-        rows.forEach(row => unique.set(String(row.patient_id), { id: String(row.patient_id), name: row.name, room: row.room }));
-        return [...unique.values()].sort((a, b) => a.name.localeCompare(b.name));
-    }, [rows]);
+    const counts = useMemo(() => ({
+        emergency: rows.filter(r => r.need === "help" && r.status === "pending").length,
+        pending: rows.filter(r => r.status === "pending").length,
+        acknowledged: rows.filter(r => r.status === "acknowledged").length,
+    }), [rows]);
+    const visible = useMemo(() => rows.filter(row => {
+        if (patient && row.patient_id !== patient.id) return false;
+        if (view === "all") return true;
+        if (view === "open") return row.status !== "resolved";
+        if (view === "emergency") return row.need === "help" && row.status === "pending";
+        return row.status === view;
+    }).sort((a, b) => {
+        const rank = row => row.status === "pending" && row.need === "help" ? 0 : row.status === "pending" ? 1 : 2;
+        return rank(a) - rank(b) || new Date(a.created) - new Date(b.created);
+    }), [rows, patient, view]);
 
-    const visible = rows.filter(row =>
-        (patient === "all" || String(row.patient_id) === patient) &&
-        (status === "all" || (status === "open" ? row.status !== "resolved" : row.status === status))
-    ).sort((a, b) => Number(b.need === "help" && b.status === "pending") -
-        Number(a.need === "help" && a.status === "pending") || new Date(b.created) - new Date(a.created));
+    const hiddenEmergencies = rows.filter(row => row.need === "help" && row.status === "pending" &&
+        !visible.some(item => item.id === row.id)).length;
 
-    const hiddenEmergencies = rows.filter(row =>
-        row.need === "help" && row.status === "pending" && !visible.some(item => item.id === row.id)
-    ).length;
+    function chooseView(next) {
+        onViewChange(next);
+        setConfirming(null);
+    }
+
+    function showGlobal(next) {
+        onSelectPatient(null);
+        chooseView(next);
+    }
 
     async function advance(row) {
-        if (busy !== null) return;
+        if (busyRef.current || connectionError) return;
+        busyRef.current = true;
         setBusy(row.id);
         setActionError("");
+        controller.current?.abort();
+        controller.current = null;
         try {
             const response = await fetch("/care/requests/" + row.id + "/transition", {
                 method: "POST", headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ version: row.version, status: row.status === "pending" ? "acknowledged" : "resolved" }),
             });
-            if (!response.ok) throw new Error();
+            if (!response.ok) throw new Error(response.status === 409 ? "This request changed. Review the updated status." : "Could not update this request.");
             const updated = await response.json();
             setRows(previous => previous.map(item => item.id === updated.id ? updated : item));
             setHistory(previous => { const next = { ...previous }; delete next[row.id]; return next; });
-            await refresh();
-        } catch {
-            setActionError("Could not update the request. Refresh and try again.");
-            await refresh();
+            setConfirming(null);
+        } catch (error) {
+            setActionError(error.message === "This request changed. Review the updated status." ? error.message : "Update could not be confirmed. Review the refreshed request.");
+            setConfirming(null);
         } finally {
+            await refresh();
+            busyRef.current = false;
             setBusy(null);
         }
     }
@@ -92,66 +126,82 @@ export default function PatientRequestFeed() {
             if (!response.ok) throw new Error();
             const events = await response.json();
             setHistory(previous => ({ ...previous, [id]: events }));
-        } catch {
-            setActionError("Could not load request history.");
-        }
+        } catch { setActionError("Request history could not be loaded."); }
     }
 
-    return <section className="nurse-section request-feed" aria-label="Patient communication notifications">
-        <div className="request-feed-heading">
-            <div><span className="workspace-eyebrow">Communication</span><h2>Patient requests</h2><p>Review confirmed requests from patients.</p></div>
-            <span className="request-count">{rows.filter(row => row.status === "pending").length} pending</span>
+    return <section id="request-queue" className="request-workspace" aria-label="Patient request workspace">
+        <div className="queue-summary" aria-label="All patient request totals">
+            {[["emergency", "Pending emergencies", counts.emergency], ["pending", "Pending requests", counts.pending],
+                ["acknowledged", "Acknowledged", counts.acknowledged]].map(([key, label, count]) =>
+                <button type="button" key={key} className={"summary-tile summary-" + key}
+                    onClick={() => showGlobal(key)} disabled={!loaded}>
+                    <span>{label}</span><strong>{loaded ? count : "—"}</strong>
+                    <small>{connectionError ? "Last known" : "All patients"}</small>
+                </button>
+            )}
         </div>
-        <div className="request-filters">
-            <label>Patient
-                <select value={patient} onChange={event => setPatient(event.target.value)}>
-                    <option value="all">All patients</option>
-                    {patients.map(p => <option key={p.id} value={p.id}>{p.name} · Room {p.room}</option>)}
-                </select>
-            </label>
-            <label>Status
-                <select value={status} onChange={event => setStatus(event.target.value)}>
-                    <option value="open">Open requests</option>
-                    <option value="pending">Pending</option>
-                    <option value="acknowledged">Acknowledged</option>
-                    <option value="resolved">Resolved</option>
-                    <option value="all">All statuses</option>
-                </select>
-            </label>
-        </div>
-        {hiddenEmergencies > 0 &&
-            <div className="emergency-filter-notice">
-                <strong>{hiddenEmergencies} pending emergency {hiddenEmergencies === 1 ? "request" : "requests"} outside the current filters.</strong>
-                <button type="button" onClick={() => { setPatient("all"); setStatus("pending"); }}>Show pending requests</button>
+        <div className="queue-panel">
+            <div className="queue-heading">
+                <div><span className="workspace-eyebrow">Request queue</span>
+                    <h2>{patient ? patient.name : "All patients"}</h2>
+                    <p>{patient ? "Room " + patient.room : "Confirmed patient communication requests"}</p>
+                </div>
+                <button type="button" className="workspace-button" onClick={refresh}>Refresh</button>
+            </div>
+            <div className="queue-connection" role="status">
+                <span className={"connection-dot" + (connectionError || !loaded ? " is-muted" : "")} />
+                {connectionError ? "Updates interrupted" : lastUpdated ? "Updated " + lastUpdated.toLocaleTimeString() : "Connecting"}
+            </div>
+            {connectionError && <p className="queue-error" role="alert">{connectionError}</p>}
+            {hiddenEmergencies > 0 && <div className="queue-emergency-notice">
+                <strong>{hiddenEmergencies} pending {hiddenEmergencies === 1 ? "emergency is" : "emergencies are"} outside this view.</strong>
+                <button type="button" className="workspace-button" onClick={() => showGlobal("emergency")}>View emergencies</button>
             </div>}
-        {connectionError && <p role="alert">{connectionError}</p>}
-        {actionError && <p role="alert">{actionError} <button onClick={() => setActionError("")}>Dismiss</button></p>}
-        {!loaded && !connectionError && <p>Loading requests…</p>}
-        {loaded && !visible.length && <div className="request-empty"><strong>No matching requests</strong><p>New confirmed requests will appear here. Change the filters to review other requests.</p></div>}
-        <div className="request-feed-list">
-            {visible.map(row => <article className={"request-feed-card need-"+(needById[row.need]?.category || "basic")} key={row.id}>
-                <div className="request-feed-card-heading">
-                    <strong className="request-need-title"><NeedIcon name={row.need} className="request-need-icon" />{needById[row.need]?.label || row.need} · {row.name}</strong>
-                    <div className="request-badges">
-                        {row.need === "help" && <span className="emergency-badge">Emergency</span>}
-                        <span className={"request-status status-" + row.status}>{statuses[row.status] || row.status}</span>
+            {actionError && <div className="queue-error" role="alert">{actionError}
+                <button type="button" className="workspace-button" onClick={() => setActionError("")}>Dismiss</button></div>}
+            <div className="queue-filters" role="group" aria-label="Filter request status">
+                {views.map(([key, label]) => <button type="button" key={key}
+                    aria-pressed={view === key} onClick={() => chooseView(key)}>{label}</button>)}
+            </div>
+            {!loaded && !connectionError && <p className="queue-empty">Loading requests…</p>}
+            {loaded && !visible.length && !connectionError &&
+                <div className="queue-empty"><strong>No matching requests</strong><p>Try another status or patient.</p></div>}
+            <div className="queue-list">
+                {visible.map(row => <article key={row.id} className={"queue-card queue-" + (needById[row.need]?.category || "basic")}>
+                    <div className="queue-card-top">
+                        <div className="queue-card-title">
+                            <NeedIcon name={row.need} className="queue-icon" />
+                            <div><span className="queue-type">{needById[row.need]?.label || row.need}</span>
+                                <h3>{row.name} <span>· Room {row.room}</span></h3></div>
+                        </div>
+                        <span className="queue-status">{labels[row.status] || row.status}</span>
                     </div>
-                </div>
-                <p>Room {row.room} · {row.source === "gaze" ? "Gaze confirmation" : "Manual confirmation"}</p>
-                <small>Received {formatTime(row.created)}</small>
-                <div className="request-actions">
-                    <button type="button" aria-expanded={!!history[row.id]} onClick={() => toggleHistory(row.id)}>
-                        {history[row.id] ? "Hide history" : "History"}
-                    </button>
-                    {row.status !== "resolved" && <button className="request-primary" type="button" disabled={busy !== null} onClick={() => advance(row)}>
-                        {busy === row.id ? "Updating…" : row.status === "pending" ? "Acknowledge" : "Mark resolved"}
-                    </button>}
-                </div>
-                {history[row.id] && <ol className="request-history">
-                    {history[row.id].map(event => <li key={event.id}>{statuses[event.status] || event.status} · {formatTime(event.time)}</li>)}
-                </ol>}
-            </article>)}
+                    <p className="queue-meta">Request #{row.id} · Received {formatTime(row.created)}</p>
+                    <div className="queue-actions">
+                        <button type="button" onClick={() => toggleHistory(row.id)} aria-expanded={!!history[row.id]}>
+                            {history[row.id] ? "Hide history" : "History"}
+                        </button>
+                        {row.status === "pending" && <button type="button" className="queue-action-primary"
+                            disabled={busy !== null || !!connectionError} onClick={() => advance(row)}>
+                            {busy === row.id ? "Updating…" : "Acknowledge"}
+                        </button>}
+                        {row.status === "acknowledged" && confirming !== row.id &&
+                            <button type="button" className="queue-action-primary" disabled={busy !== null || !!connectionError}
+                                onClick={() => setConfirming(row.id)}>Mark resolved</button>}
+                    </div>
+                    {confirming === row.id && <div className="resolution-confirm">
+                        <p>Confirm that this request has been addressed.</p>
+                        <div className="queue-actions">
+                            <button type="button" className="queue-action-primary" disabled={busy !== null || !!connectionError}
+                                onClick={() => advance(row)}>Confirm resolution</button>
+                            <button type="button" onClick={() => setConfirming(null)}>Cancel</button>
+                        </div>
+                    </div>}
+                    {history[row.id] && <ol className="queue-history">
+                        {history[row.id].map(event => <li key={event.id}>{labels[event.status] || event.status} · {formatTime(event.time)}</li>)}
+                    </ol>}
+                </article>)}
+            </div>
         </div>
-        <p className="request-care-note">For water requests, assess swallowing safety and fluid restrictions before offering oral fluids.</p>
     </section>;
 }

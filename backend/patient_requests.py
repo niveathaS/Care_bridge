@@ -1,0 +1,331 @@
+"""Local webcam gaze estimation. Start only with an explicit user action."""
+import threading
+import time
+from pathlib import Path
+import cv2
+import numpy as np
+import mediapipe as mp
+from fastapi import APIRouter, HTTPException
+from pydantic import BaseModel, Field
+from uuid import UUID
+from typing import Literal
+from contextlib import closing
+from care_workflow import connect
+from live_media import begin_session, end_session, publish_frame
+from gaze_stability import fit_gaze
+from gaze_tracking_v3 import Calibration, GazeFilter, TRAIN_TARGETS, VALIDATION_TARGETS, measure
+from gaze_switch import SwitchFilter, fit_switch
+
+router = APIRouter(prefix="/patient-assist")
+lock = threading.Lock()
+stop = threading.Event()
+worker = None
+state = {"running": False, "point": None, "error": None, "captured": None, "sampling": False,
+         "quality": "Waiting for face",
+         "face_status": {"label": "NO FACE", "score": 0.0, "movements": []}}
+samples = {}
+capture = None
+coefficients = None
+scan_model = None
+contact = 0
+active_session = None
+last_processed = 0.0
+calibration = Calibration()
+guided_capture = None
+targets = [(0.15,0.15),(0.85,0.15),(0.5,0.5),(0.15,0.85),(0.85,0.85)]
+
+def features(face):
+    def eye(iris, indices):
+        x = np.mean([face[i].x for i in iris])
+        y = np.mean([face[i].y for i in iris])
+        a,b,c,d = [face[i] for i in indices]
+        return ((x-min(a.x,b.x))/max(abs(a.x-b.x),.001),
+                (y-min(c.y,d.y))/max(abs(c.y-d.y),.001))
+    a = eye(range(468,473), [33,133,159,145])
+    b = eye(range(473,478), [362,263,386,374])
+    return np.array([(a[0]+b[0])/2,(a[1]+b[1])/2,1.0])
+
+def loop(session_id):
+    global capture, last_processed, guided_capture
+    camera = detector = None
+    last_frame_at = 0.0
+    smoothing = GazeFilter()
+    switch = SwitchFilter()
+    try:
+        from mediapipe.tasks import python
+        from mediapipe.tasks.python import vision
+        opts = vision.FaceLandmarkerOptions(base_options=python.BaseOptions(
+            model_asset_path=str(Path(__file__).parent / "eye_tracking/face_landmarker.task")),
+            running_mode=vision.RunningMode.VIDEO, num_faces=2,
+            output_face_blendshapes=True, output_facial_transformation_matrixes=True)
+        detector = vision.FaceLandmarker.create_from_options(opts)
+        camera = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+        if not camera.isOpened():
+            raise RuntimeError("Camera unavailable")
+        while not stop.is_set() and time.monotonic()-contact < 60:
+            ok, frame = camera.read()
+            if not ok:
+                raise RuntimeError("Camera frame unavailable")
+            frame_time = time.monotonic()
+            image = mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(frame,cv2.COLOR_BGR2RGB))
+            result = detector.detect_for_video(image, time.monotonic_ns()//1000000)
+            face = result.face_landmarks
+            f = features(face[0]) if len(face)==1 and len(face[0])>=478 else None
+            if len(face) == 1:
+                shapes = ({c.category_name: c.score for c in result.face_blendshapes[0]}
+                          if result.face_blendshapes else {})
+                matrix = (result.facial_transformation_matrixes[0]
+                          if result.facial_transformation_matrixes else None)
+                eye, head, quality = measure(face[0], frame.shape[1], frame.shape[0], matrix, shapes)
+            else:
+                eye, head, quality = None, None, "One face must be visible"
+            frame_time = time.monotonic()
+            if frame_time - last_frame_at >= 0.1:
+                camera_view = frame.copy()
+                if len(face) == 1:
+                    radius = max(1, frame.shape[1] // 640)
+                    for landmark in face[0]:
+                        cv2.circle(camera_view,
+                                   (int(landmark.x * frame.shape[1]),
+                                    int(landmark.y * frame.shape[0])),
+                                   radius, (0, 255, 0), -1)
+                encoded, jpeg = cv2.imencode(".jpg", camera_view, [cv2.IMWRITE_JPEG_QUALITY, 75])
+                if encoded:
+                    publish_frame(session_id, jpeg.tobytes())
+                last_frame_at = frame_time
+            with lock:
+                last_processed = time.monotonic()
+                state["quality"] = calibration.eye_status(eye) if eye is not None else quality
+                state["face_status"] = calibration.face_status(eye)
+                state["point"] = None
+                if guided_capture is not None:
+                    job = guided_capture
+                    job["total"] += 1
+                    if eye is not None:
+                        job["frames"].append((eye, head))
+                    if time.monotonic() >= job["until"]:
+                        result = {"phase": job["phase"], "index": job["index"], "done": True}
+                        try:
+                            calibration.add(job["phase"], job["index"], job["frames"], job["total"])
+                        except ValueError as exc:
+                            result["error"] = str(exc)
+                        state["guided_capture"] = result
+                        guided_capture = None
+                state["scan_signal"] = "uncertain"
+                if f is not None and scan_model is not None:
+                    state["scan_signal"] = switch.update(f[0], scan_model)
+                else:
+                    switch.reset()
+                if capture is not None:
+                    index, until, values = capture
+                    if f is not None:
+                        values.append(f)
+                    if time.monotonic() >= until:
+                        if len(values)>=8:
+                            samples[index] = np.median(values,axis=0)
+                            state["captured"] = index
+                        else:
+                            state["error"] = "Too few face frames. Check camera lighting and repeat this target."
+                        capture = None
+                        state["sampling"] = False
+                if calibration.model is not None:
+                    p = calibration.predict(eye, head) if eye is not None else None
+                    if p is None:
+                        if eye is not None and calibration.feature(eye) is not None:
+                            state["quality"] = "Return to the calibrated head position"
+                        smoothing.reset()
+                    else:
+                        state["point"] = smoothing.update(p)
+                elif f is not None and coefficients is not None:
+                    state["point"] = smoothing.update(f @ coefficients)
+                else:
+                    smoothing.reset()
+            time.sleep(.015)
+    except Exception as exc:
+        with lock:
+            state["error"] = str(exc)
+    finally:
+        if camera is not None: camera.release()
+        if detector is not None: detector.close()
+        end_session(session_id)
+        with lock:
+            state.update(running=False, point=None, sampling=False)
+            global active_session
+            active_session = None
+
+class CameraStart(BaseModel):
+    patient_id: int = Field(gt=0)
+    session_id: UUID
+
+
+class CameraStop(BaseModel):
+    session_id: UUID
+
+
+@router.post("/camera/start")
+def start(data: CameraStart):
+    global worker, coefficients, capture, contact, scan_model, active_session, calibration, guided_capture
+    with closing(connect()) as db:
+        if not db.execute("SELECT 1 FROM patients WHERE id=?", (data.patient_id,)).fetchone():
+            raise HTTPException(404, "Patient not found.")
+    with lock:
+        if worker and worker.is_alive():
+            if active_session == str(data.session_id):
+                return {"started": True}
+            raise HTTPException(409, "A camera session is already active.")
+        begin_session(data.patient_id, data.session_id)
+        active_session = str(data.session_id)
+        stop.clear()
+        samples.clear()
+        coefficients = capture = scan_model = guided_capture = None
+        calibration = Calibration()
+        contact = time.monotonic()
+        state.update(running=True,point=None,error=None,captured=None,sampling=False,
+                     quality="Waiting for face",
+                     face_status={"label":"NO FACE","score":0.0,"movements":[]})
+        worker = threading.Thread(target=loop, args=(data.session_id,), daemon=True)
+        worker.start()
+    return {"started": True}
+
+
+@router.post("/camera/stop")
+def shutdown(data: CameraStop):
+    with lock:
+        if active_session != str(data.session_id):
+            return {"stopped": True}
+        stop.set()
+        current_worker = worker
+    if current_worker:
+        current_worker.join(timeout=5)
+    return {"stopped": not current_worker or not current_worker.is_alive()}
+
+
+@router.get("/camera/status")
+def status(session_id: UUID):
+    global contact
+    with lock:
+        if active_session != str(session_id):
+            return {"running": False, "point": None, "error": "Camera session is no longer active."}
+        contact = time.monotonic()
+        result = dict(state)
+        result["can_select"] = calibration.passed
+        age = time.monotonic() - last_processed
+        result["frame_time_ms"] = last_processed * 1000 if age <= 0.75 else None
+        if age > 0.75:
+            result["point"] = None
+            result["scan_signal"] = "uncertain"
+        return result
+
+class CalibrationRequest(BaseModel):
+    session_id: UUID
+
+
+class ValidateRequest(CalibrationRequest):
+    width: int = Field(default=1280, ge=1, le=8192)
+    height: int = Field(default=720, ge=1, le=8192)
+
+
+class GuidedTarget(CalibrationRequest):
+    phase: Literal["train", "validate"]
+    index: int = Field(ge=0)
+
+
+def require_active(session_id):
+    if not state["running"] or active_session != str(session_id):
+        raise HTTPException(409, "Camera session is no longer active.")
+
+
+@router.post("/camera/calibration/reset")
+def reset_calibration(data: CalibrationRequest):
+    global calibration, guided_capture, coefficients, capture
+    with lock:
+        require_active(data.session_id)
+        calibration = Calibration()
+        guided_capture = coefficients = capture = None
+        state.update(point=None, guided_capture=None, sampling=False)
+    return {"reset": True}
+
+
+@router.post("/camera/calibration/capture")
+def guided_target(data: GuidedTarget):
+    global guided_capture
+    with lock:
+        require_active(data.session_id)
+        limit = len(TRAIN_TARGETS) if data.phase == "train" else len(VALIDATION_TARGETS)
+        if data.index >= limit or guided_capture is not None or capture is not None:
+            raise HTTPException(400, "Target invalid or capture already running.")
+        if data.phase == "validate" and calibration.model is None:
+            raise HTTPException(400, "Fit all training targets first.")
+        guided_capture = {"phase": data.phase, "index": data.index, "until": time.monotonic() + 1.5,
+                          "frames": [], "total": 0}
+        state["guided_capture"] = {"phase": data.phase, "index": data.index, "done": False}
+    return {"capturing": True}
+
+
+@router.post("/camera/calibration/fit")
+def fit_calibration(data: CalibrationRequest):
+    with lock:
+        require_active(data.session_id)
+        if guided_capture is not None:
+            raise HTTPException(409, "Wait for capture to finish.")
+        try:
+            return calibration.fit()
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/camera/calibration/validate")
+def validate_calibration(data: ValidateRequest):
+    with lock:
+        require_active(data.session_id)
+        if guided_capture is not None:
+            raise HTTPException(409, "Wait for capture to finish.")
+        try:
+            return calibration.validate(data.width, data.height)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+
+
+class Target(BaseModel):
+    index: int
+
+@router.post("/camera/sample")
+def sample(t: Target):
+    global capture, coefficients, scan_model, calibration, guided_capture
+    with lock:
+        if not state["running"] or capture is not None or not 0<=t.index<5:
+            raise HTTPException(400, "Camera busy or target invalid")
+        coefficients = scan_model = None
+        if t.index == 0:
+            samples.clear()
+            calibration = Calibration()
+            guided_capture = None
+        state.update(captured=None,error=None,sampling=True)
+        capture = (t.index,time.monotonic()+3,[])
+    return {"sampling": True}
+
+@router.post("/camera/calibrate")
+def calibrate():
+    global coefficients
+    with lock:
+        if capture is not None or len(samples)!=5:
+            raise HTTPException(400, "Capture all targets first")
+        x = np.array([samples[i] for i in range(5)])
+        y = np.array(targets)
+        try:
+            coefficients = fit_gaze(x, y)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+    return {"calibrated": True}
+
+@router.post("/camera/calibrate-switch")
+def calibrate_switch():
+    global scan_model
+    with lock:
+        if capture is not None or not all(i in samples for i in range(4)):
+            raise HTTPException(400, "Capture all four switch targets first.")
+        try:
+            scan_model = fit_switch(samples)
+        except ValueError as exc:
+            raise HTTPException(400, str(exc)) from exc
+    return {"calibrated": True}
