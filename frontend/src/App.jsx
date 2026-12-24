@@ -1,4 +1,5 @@
 import PatientAssist from './pages/PatientAssist';
+import FaceMonitor from './pages/FaceMonitor';
 
 import React, { useState } from "react";
 import Login from "./pages/Login";
@@ -7,7 +8,9 @@ import NurseDashboard from "./pages/NurseDashboard";
 import "./App.css";
 
 function App() {
-  if (new URLSearchParams(window.location.search).get("patient") === "1") return <PatientAssist />;
+  const query = new URLSearchParams(window.location.search);
+  if (query.get("patient") === "1" && query.get("mode") === "face") return <FaceMonitor />;
+  if (query.get("patient") === "1") return <PatientAssist />;
   const [userRole, setUserRole] = useState(null);
 
   const handleLogout = () => {

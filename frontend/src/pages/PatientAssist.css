@@ -23,6 +23,12 @@
 .assist-page button:disabled { cursor: default; }
 .assist-page :focus-visible { outline: 3px solid var(--theme-accent); outline-offset: 3px; }
 .assist-intro, .assist-media-controls p, .assist-media-controls small { color: var(--theme-muted); }
+.communication-mode-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: min(100%, 850px); margin: 14px 0 18px; }
+.communication-mode-nav a { display: grid; gap: 4px; padding: 13px 16px; border: 1px solid var(--theme-line); border-radius: 12px; background: var(--theme-surface); text-decoration: none; color: var(--theme-text); }
+.communication-mode-nav a:hover, .communication-mode-nav a:focus-visible { border-color: var(--theme-accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent) 18%, transparent); }
+.communication-mode-nav .communication-mode-active { border-color: var(--theme-accent); box-shadow: inset 4px 0 var(--theme-accent); }
+.communication-mode-nav span { color: var(--theme-muted); font-size: 13px; }
+@media (max-width: 580px) { .communication-mode-nav { grid-template-columns: 1fr; } }
 .patient-summary {
     display: flex; align-items: baseline; gap: 8px 18px; flex-wrap: wrap; margin: 10px 0;
     padding: 12px 15px; border: 1px solid var(--theme-line); border-radius: 12px;

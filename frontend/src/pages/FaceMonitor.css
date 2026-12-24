@@ -1,0 +1,36 @@
+.face-monitor-page { --theme-bg: #f3f6f7; --theme-surface: #fff; --theme-text: #20323b; --theme-muted: #60727b; --theme-line: #d8e1e5; --theme-accent: #087e78; min-height: 100vh; padding: 24px clamp(16px, 4vw, 56px) 48px; background: var(--theme-bg); color: var(--theme-text); transition: background .2s, color .2s; }
+.face-monitor-page[data-theme="dark"] { --theme-bg: #0f2029; --theme-surface: #1b303b; --theme-text: #edf4f7; --theme-muted: #bfd0d7; --theme-line: #38515d; --theme-accent: #76d2ca; }
+.face-monitor-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin-bottom: 22px; }
+.face-monitor-header small { color: var(--theme-accent); font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
+.face-monitor-header h1 { margin: 5px 0; font-size: clamp(26px, 3vw, 40px); }
+.face-monitor-header p { margin: 0; color: var(--theme-muted); }
+.face-monitor-header nav { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.face-monitor-page a { color: var(--theme-accent); font-weight: 650; }
+.face-monitor-warning { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border: 1px solid #e8c979; border-left: 5px solid #d99b1d; border-radius: 12px; background: color-mix(in srgb, #f6d77d 16%, var(--theme-surface)); margin-bottom: 18px; }
+.face-monitor-warning span { color: var(--theme-muted); }
+.face-monitor-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, .8fr); gap: 18px; max-width: 1280px; margin: auto; }
+.face-monitor-video, .face-monitor-card { border: 1px solid var(--theme-line); border-radius: 16px; background: var(--theme-surface); padding: 16px; min-width: 0; }
+.face-monitor-video-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.face-monitor-video-title span { color: var(--theme-muted); font-size: 13px; }
+.face-monitor-video-title .live::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #27845c; border-radius: 50%; margin-right: 7px; }
+.face-monitor-video img, .face-monitor-empty { display: block; width: 100%; max-height: 70vh; min-height: 240px; object-fit: contain; background: #111820; border-radius: 11px; }
+.face-monitor-empty { display: grid; place-items: center; color: #d5dce3; padding: 24px; text-align: center; }
+.face-monitor-video p, .face-monitor-card p, .face-monitor-status { color: var(--theme-muted); line-height: 1.5; font-size: 13px; }
+.face-monitor-card { display: flex; flex-direction: column; gap: 14px; }
+.face-monitor-card label { display: grid; gap: 6px; font-weight: 650; }
+.face-monitor-page select, .face-monitor-page button { font: inherit; border: 1px solid var(--theme-line); border-radius: 9px; padding: 10px 12px; color: var(--theme-text); background: var(--theme-surface); }
+.face-monitor-page button { cursor: pointer; font-weight: 700; background: #176b48; color: #fff; border-color: #176b48; }
+.face-monitor-page button:disabled { opacity: .55; cursor: wait; }
+.face-monitor-score { display: grid; gap: 4px; padding: 18px; background: var(--theme-bg); border: 1px solid var(--theme-line); border-radius: 12px; }
+.face-monitor-score small { color: var(--theme-muted); font-size: 11px; letter-spacing: .08em; font-weight: 700; }
+.face-monitor-score strong { font-size: 42px; line-height: 1.1; }
+.face-monitor-score span { color: var(--theme-muted); font-weight: 650; }
+.face-monitor-controls { display: grid; gap: 8px; }
+.face-monitor-page button.secondary { background: var(--theme-surface); color: var(--theme-text); border-color: var(--theme-line); }
+.face-monitor-alert { display: grid; gap: 8px; padding: 14px; border-radius: 10px; color: white; }
+.face-monitor-alert.urgent { background: #bd1835; }
+.face-monitor-alert.soon { background: #e77722; }
+.face-monitor-alert button { background: white; color: #26323a; border-color: white; }
+.face-monitor-report { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 14px; border: 1px solid var(--theme-line); border-radius: 10px; background: var(--theme-bg); color: var(--theme-text); font: 12px/1.55 ui-monospace, Consolas, monospace; }
+.face-monitor-saved-files { overflow-wrap: anywhere; color: var(--theme-muted); font-size: 12px; line-height: 1.6; }
+@media (max-width: 760px) { .face-monitor-layout { grid-template-columns: 1fr; } .face-monitor-video img, .face-monitor-empty { min-height: 190px; } }

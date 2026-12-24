@@ -53,3 +53,6 @@ app.include_router(live_router)
 
 from noise_alerts import router as noise_router
 app.include_router(noise_router)
+
+from face_monitor_api import router as face_monitor_router
+app.include_router(face_monitor_router)
