@@ -373,6 +373,10 @@ export default function PatientAssist() {
             <div><span className="assist-eyebrow">CareBridge - Patient workspace</span><h1>Patient communication</h1></div>
             <div className="assist-header-actions"><ThemeSwitch theme={theme} onChange={setTheme} /><a href="/">Return to portal</a></div>
         </header>
+        <nav className="communication-mode-nav" aria-label="Patient communication tools">
+            <a className="communication-mode-active" href="?patient=1"><strong>Eye communication</strong><span>Gaze selection and request confirmation</span></a>
+            <a href="?patient=1&mode=face"><strong>Facial movement monitor</strong><span>Live facial score, alerts and session report</span></a>
+        </nav>
         <p className="assist-intro">Select a request, then confirm it. Keep the hospital nurse-call system available.</p>
         <label>Patient <select value={patient} disabled={Boolean(session) || step !== "choose"}
             onChange={event => setPatient(Number(event.target.value))}>
