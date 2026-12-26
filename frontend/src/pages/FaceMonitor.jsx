@@ -9,7 +9,10 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 export default function FaceMonitor() {
     const [theme, setTheme] = useWorkspaceTheme();
     const [patients, setPatients] = useState([]);
-    const [patient, setPatient] = useState("");
+    const [patient, setPatient] = useState(() => {
+        const id = Number(new URLSearchParams(window.location.search).get("patient_id"));
+        return Number.isInteger(id) && id > 0 ? String(id) : "";
+    });
     const [patientCode, setPatientCode] = useState("TEST-01");
     const [running, setRunning] = useState(false);
     const [status, setStatus] = useState(null);
@@ -50,7 +53,9 @@ export default function FaceMonitor() {
         const selected = patients.find(item => item.id === Number(patient));
         const code = selected?.room ? `BED-${selected.room}` : patientCode.trim() || "TEST-01";
         try {
-            await mediaApi("/care/face-monitor/start", { patient: code, camera: 0 });
+            await mediaApi("/care/face-monitor/start", {
+                patient: code, patient_id: selected?.id || null, camera: 0,
+            });
             active.current = true;
             setRunning(true); setStatus(null); setReport(""); setReportFiles(null); setPatientCode(code);
             setMessage("Camera is starting. Wait for the live image, then record the baseline while the patient is comfortable.");
@@ -116,6 +121,7 @@ export default function FaceMonitor() {
                 <div className="face-monitor-score"><small>FACE SCORE</small><strong>{face ? `${face.face_score} / 2` : "—"}</strong><span>{face ? `${face.feeling} · ${face.state}` : "Waiting for relaxed baseline"}</span>{face?.movements?.length > 0 && <p>{face.movements.join(", ")}</p>}</div>
                 {status?.baseline_warning && <div className="face-monitor-baseline-warning"><strong>Baseline review</strong><p>This face may not have been relaxed.</p><button disabled={busy} onClick={() => recordBaseline("accept")}>Use this baseline</button></div>}
                 {status?.alert && <div className={"face-monitor-alert " + (status.alert.level === "CHECK NOW" ? "urgent" : "soon")}><strong>{status.alert.level}</strong><span>{status.alert.reason}</span><button onClick={acknowledge}>Acknowledge alert</button></div>}
+                {status?.alert_store_error && <p className="face-monitor-status" role="alert">A face observation could not be saved to the nurse alert feed. Check the backend database.</p>}
                 <div className="face-monitor-controls">{!running ? <button disabled={busy} onClick={start}>Start face monitor</button> : !face && !status?.baseline_warning ? <button disabled={busy || !status?.has_frame} onClick={() => recordBaseline()}>{busy ? "Recording relaxed baseline…" : "Record relaxed baseline"}</button> : <><button disabled={busy} onClick={() => recordBaseline("retry")}>R · New relaxed baseline</button><button disabled={busy} onClick={stop}>Q · End monitor and create report</button></>}{report && <button className="secondary" onClick={downloadReport}>Download session report</button>}</div>
                 <small className="face-monitor-status" role="status">{message}</small>
             </aside>

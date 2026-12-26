@@ -26,6 +26,7 @@ import eye_tracker as et
 
 REPORT_FOLDER = Path(__file__).with_name("reports")
 SCORE_WORDS = {0: "RELAXED", 1: "TENSE", 2: "GRIMACING", None: "NOT VISIBLE"}
+METER_LABELS = ("CALM", "PAIN", "SCARED / SURPRISED", "ANGRY", "SAD", "HAPPY", "RESTING", "NO FACE")
 SCORE_COLOURS = {0: (0, 200, 0), 1: (0, 165, 255), 2: (0, 0, 255), None: (150, 150, 150)}
 FEELING_COLOURS = {"PAIN": (0, 0, 255), "SCARED / SURPRISED": (0, 165, 255),
                    "ANGRY": (0, 100, 255), "SAD": (255, 160, 60), "HAPPY": (0, 200, 0),
@@ -34,6 +35,9 @@ FEELING_COLOURS = {"PAIN": (0, 0, 255), "SCARED / SURPRISED": (0, 165, 255),
 # Alert rules are starting values. Ward staff should decide them.
 RULES = {  # reason: (level, seconds it must last)
     "GRIMACING": ("CHECK NOW", 3.0),
+    "PAIN >70%": ("CHECK NOW", 5.0),
+    "PAIN >=50%": ("CHECK NOW", 11.0),
+    "PAIN >=30%": ("CHECK NOW", 18.0),
     "TENSE OR DISTRESSED": ("CHECK SOON", 30.0),
     "UNUSUAL MOVEMENT": ("CHECK SOON", 10.0),
     "FACE NOT VISIBLE": ("CHECK SOON", 30.0),
@@ -52,10 +56,14 @@ class Alerts:
         """Return the alert if a new one starts now, otherwise None."""
         visible = monitor.state != "NO FACE"
         score = monitor.face_score or 0
+        pain_strength = getattr(monitor, "strengths", {}).get("PAIN", 0.0)
         true_now = {
             "GRIMACING": visible and score == 2,
+            "PAIN >70%": visible and pain_strength > .70,
+            "PAIN >=50%": visible and pain_strength >= .50,
+            "PAIN >=30%": visible and pain_strength >= .30,
             "TENSE OR DISTRESSED": visible and (
-                score >= 1 or monitor.feeling in ("PAIN", "SCARED / SURPRISED")),
+                score >= 1 or monitor.feeling == "SCARED / SURPRISED"),
             "UNUSUAL MOVEMENT": visible and score < 2 and monitor.state == "UNUSUAL",
             "FACE NOT VISIBLE": not visible,
         }
@@ -99,22 +107,45 @@ class Session:
         self.base = folder / f"{self.patient}_{time.strftime('%Y-%m-%d_%H%M%S')}"
         self.file = open(f"{self.base}.csv", "w", newline="", encoding="utf-8")
         self.csv = csv.writer(self.file)
-        self.csv.writerow(["time", "face_score", "looks", "movements", "alert", "nurse_score"])
+        self.csv.writerow(["time", "face_score", "looks", "pain_meter_percent", "movements", "alert", "nurse_score"])
         self.started = time.strftime("%Y-%m-%d %H:%M")
         self.scores, self.looks = Counter(), Counter()
+        self.pain_samples = 0
+        self.pain_seconds = {30: 0, 50: 0, 70: 0}
+        self.pain_streak = {30: 0, 50: 0, 70: 0}
+        self.pain_longest = {30: 0, 50: 0, 70: 0}
         self.alerts, self.pairs, self.note = [], [], ""
 
     def _row(self, monitor, alert="", nurse=""):
         score = monitor.face_score if monitor.state != "NO FACE" else None
+        pain = getattr(monitor, "strengths", {}).get("PAIN") if score is not None else None
         self.csv.writerow([time.strftime("%H:%M:%S"), "" if score is None else score,
-                           monitor.feeling, "; ".join(monitor.movements), alert, nurse])
+                           monitor.feeling, "" if pain is None else round(pain * 100, 1),
+                           "; ".join(monitor.movements), alert, nurse])
         self.file.flush()  # keep what we have even if the laptop stops
         return score
 
     def second(self, monitor, alerts):
         score = self._row(monitor, alerts.active["reason"] if alerts.active else "")
         self.scores[score] += 1
-        self.looks[monitor.feeling] += 1
+        pain = getattr(monitor, "strengths", {}).get("PAIN") if monitor.state != "NO FACE" else None
+        meter_label = monitor.feeling
+        if pain is not None and pain >= .30:
+            meter_label = "PAIN"
+        self.looks[meter_label] += 1
+        if pain is None:
+            for threshold in self.pain_streak:
+                self.pain_streak[threshold] = 0
+            return
+        self.pain_samples += 1
+        for threshold in self.pain_streak:
+            reached = pain > .70 if threshold == 70 else pain >= threshold / 100
+            if reached:
+                self.pain_seconds[threshold] += 1
+                self.pain_streak[threshold] += 1
+                self.pain_longest[threshold] = max(self.pain_longest[threshold], self.pain_streak[threshold])
+            else:
+                self.pain_streak[threshold] = 0
 
     def nurse(self, monitor, value):
         score = self._row(monitor, nurse=value)
@@ -132,17 +163,26 @@ class Session:
     def summary(self):
         total = sum(self.scores.values())
 
-        def span(seconds):
-            share = seconds / total if total else 0
-            return f"{seconds // 60} min {seconds % 60:02d} s  ({share:.0%})"
-
         lines = ["BEDSIDE FACE MONITOR - SESSION REPORT (prototype, not validated)",
                  f"Patient: {self.patient}    Started: {self.started}    "
                  f"Monitored: {total // 60} min {total % 60:02d} s", ""]
-        lines += [f"{SCORE_WORDS[score]:<12} {span(self.scores[score])}"
-                  for score in (0, 1, 2, None)]
-        looked = ", ".join(f"{name} {n / total:.0%}" for name, n in self.looks.most_common(3))
-        lines += ["", f"Face mostly looked: {looked or 'no data'}", f"Alerts: {len(self.alerts)}"]
+        lines += ["PAIN meter during visible-face samples:"]
+        for threshold in (30, 50, 70):
+            operator = ">" if threshold == 70 else ">="
+            seconds = self.pain_seconds[threshold]
+            share = seconds / self.pain_samples if self.pain_samples else 0
+            longest = self.pain_longest[threshold]
+            lines.append(f"  {operator}{threshold}%: {seconds} s ({share:.0%}); "
+                         f"longest consecutive: {longest} s")
+        lines += ["", "Meter expression label time:"]
+        for name in METER_LABELS:
+            seconds = self.looks[name]
+            lines.append(f"  {name:<20} {seconds // 60} min {seconds % 60:02d} s  "
+                         f"({seconds / total:.0%})" if total else
+                         f"  {name:<20} 0 min 00 s  (0%)")
+        lines += ["", "PAIN is counted in this label summary whenever the live PAIN meter is >=30%.",
+                  "Raw face-score values remain in the per-second CSV.",
+                  f"Alerts: {len(self.alerts)}"]
         for a in self.alerts:
             answer = ("NOT ANSWERED" if a["waited"] is None
                       else f"answered after {a['waited']:.0f} s")

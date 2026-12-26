@@ -1,6 +1,7 @@
 """Local webcam gaze estimation. Start only with an explicit user action."""
 import threading
 import time
+import json
 from pathlib import Path
 import cv2
 import numpy as np
@@ -13,7 +14,7 @@ from contextlib import closing
 from care_workflow import connect
 from live_media import begin_session, end_session, publish_frame
 from gaze_stability import fit_gaze
-from gaze_tracking_v3 import Calibration, GazeFilter, TRAIN_TARGETS, VALIDATION_TARGETS, measure
+from gaze_tracking_v3 import Calibration, ExpressionMonitor, GazeFilter, Mapping, TRAIN_TARGETS, VALIDATION_TARGETS, measure
 from gaze_switch import SwitchFilter, fit_switch
 
 router = APIRouter(prefix="/patient-assist")
@@ -29,10 +30,64 @@ coefficients = None
 scan_model = None
 contact = 0
 active_session = None
+active_patient_id = None
 last_processed = 0.0
 calibration = Calibration()
 guided_capture = None
 targets = [(0.15,0.15),(0.85,0.15),(0.5,0.5),(0.15,0.85),(0.85,0.85)]
+
+def calibration_table(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS patient_gaze_calibrations (
+        patient_id INTEGER PRIMARY KEY REFERENCES patients(id), payload TEXT NOT NULL,
+        created TEXT NOT NULL, updated TEXT NOT NULL
+    )""")
+    db.commit()
+
+def load_saved_calibration(patient_id):
+    with closing(connect()) as db:
+        calibration_table(db)
+        row = db.execute("SELECT payload,updated FROM patient_gaze_calibrations WHERE patient_id=?", (patient_id,)).fetchone()
+    if not row:
+        return Calibration(), None
+    try:
+        saved = json.loads(row["payload"])
+        result = Calibration()
+        result.reference = np.asarray(saved["reference"], dtype=float)
+        result.head_reference = np.asarray(saved["head_reference"], dtype=float)
+        model = saved["model"]
+        result.model = Mapping(np.asarray(model["center"], dtype=float), np.asarray(model["weights"], dtype=float))
+        result.model.offset = np.asarray(model["offset"], dtype=float)
+        result.report = saved["report"]
+        result.passed = True
+        relaxed = saved.get("face_baseline")
+        if relaxed:
+            result.face_monitor = ExpressionMonitor(relaxed)
+        return result, {"saved": True, "updated": row["updated"], "report": result.report}
+    except (KeyError, TypeError, ValueError, json.JSONDecodeError):
+        return Calibration(), None
+
+def save_calibration(patient_id, calibrated, width, height):
+    payload = {
+        "version": 1,
+        "reference": calibrated.reference.tolist(),
+        "head_reference": calibrated.head_reference.tolist(),
+        "model": {"center": calibrated.model.center.tolist(), "weights": calibrated.model.weights.tolist(),
+                  "offset": calibrated.model.offset.tolist()},
+        "report": calibrated.report,
+        "screen": {"width": width, "height": height},
+        "face_baseline": calibrated.face_monitor.relaxed if calibrated.face_monitor else None,
+    }
+    with closing(connect()) as db, db:
+        calibration_table(db)
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%S%z")
+        db.execute("""INSERT INTO patient_gaze_calibrations(patient_id,payload,created,updated)
+                      VALUES(?,?,?,?) ON CONFLICT(patient_id) DO UPDATE SET payload=excluded.payload,updated=excluded.updated""",
+                   (patient_id, json.dumps(payload), stamp, stamp))
+
+def delete_saved_calibration(patient_id):
+    with closing(connect()) as db, db:
+        calibration_table(db)
+        db.execute("DELETE FROM patient_gaze_calibrations WHERE patient_id=?", (patient_id,))
 
 def features(face):
     def eye(iris, indices):
@@ -164,7 +219,7 @@ class CameraStop(BaseModel):
 
 @router.post("/camera/start")
 def start(data: CameraStart):
-    global worker, coefficients, capture, contact, scan_model, active_session, calibration, guided_capture
+    global worker, coefficients, capture, contact, scan_model, active_session, active_patient_id, calibration, guided_capture
     with closing(connect()) as db:
         if not db.execute("SELECT 1 FROM patients WHERE id=?", (data.patient_id,)).fetchone():
             raise HTTPException(404, "Patient not found.")
@@ -175,17 +230,18 @@ def start(data: CameraStart):
             raise HTTPException(409, "A camera session is already active.")
         begin_session(data.patient_id, data.session_id)
         active_session = str(data.session_id)
+        active_patient_id = data.patient_id
         stop.clear()
         samples.clear()
         coefficients = capture = scan_model = guided_capture = None
-        calibration = Calibration()
+        calibration, saved = load_saved_calibration(data.patient_id)
         contact = time.monotonic()
         state.update(running=True,point=None,error=None,captured=None,sampling=False,
                      quality="Waiting for face",
                      face_status={"label":"NO FACE","score":0.0,"movements":[]})
         worker = threading.Thread(target=loop, args=(data.session_id,), daemon=True)
         worker.start()
-    return {"started": True}
+    return {"started": True, "calibration": saved}
 
 
 @router.post("/camera/stop")
@@ -209,6 +265,7 @@ def status(session_id: UUID):
         contact = time.monotonic()
         result = dict(state)
         result["can_select"] = calibration.passed
+        result["calibration_saved"] = calibration.passed
         age = time.monotonic() - last_processed
         result["frame_time_ms"] = last_processed * 1000 if age <= 0.75 else None
         if age > 0.75:
@@ -281,9 +338,27 @@ def validate_calibration(data: ValidateRequest):
         if guided_capture is not None:
             raise HTTPException(409, "Wait for capture to finish.")
         try:
-            return calibration.validate(data.width, data.height)
+            result = calibration.validate(data.width, data.height)
+            if result.get("passed") and active_patient_id is not None:
+                save_calibration(active_patient_id, calibration, data.width, data.height)
+                result["saved"] = True
+            return result
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
+
+
+@router.post("/camera/calibration/delete")
+def delete_calibration(data: CalibrationRequest):
+    global calibration, guided_capture, coefficients, capture, scan_model
+    with lock:
+        require_active(data.session_id)
+        if active_patient_id is None:
+            raise HTTPException(409, "Patient session is unavailable.")
+        delete_saved_calibration(active_patient_id)
+        calibration = Calibration()
+        guided_capture = coefficients = capture = scan_model = None
+        state.update(point=None, guided_capture=None, sampling=False, scan_signal="uncertain")
+    return {"deleted": True}
 
 
 class Target(BaseModel):

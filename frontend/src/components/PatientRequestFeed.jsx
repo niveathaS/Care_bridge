@@ -103,6 +103,9 @@ export default function PatientRequestFeed({ patient, onSelectPatient, view, onV
             });
             if (!response.ok) throw new Error(response.status === 409 ? "This request changed. Review the updated status." : "Could not update this request.");
             const updated = await response.json();
+            if (row.need === "help" && updated.status !== "pending") {
+                window.dispatchEvent(new CustomEvent("carebridge-alert-acknowledged", { detail: { kind: "help", id: String(row.id) } }));
+            }
             setRows(previous => previous.map(item => item.id === updated.id ? updated : item));
             setHistory(previous => { const next = { ...previous }; delete next[row.id]; return next; });
             setConfirming(null);
