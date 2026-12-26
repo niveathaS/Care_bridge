@@ -3,6 +3,8 @@ import PatientDirectory from "../components/PatientDirectory";
 import PatientRequestFeed from "../components/PatientRequestFeed";
 import PatientCarePanels from "../components/PatientCarePanels";
 import NoiseAlertFeed from "../components/NoiseAlertFeed";
+import FaceMonitorAlertFeed from "../components/FaceMonitorAlertFeed";
+import NurseAlertSound from "../components/NurseAlertSound";
 import ThemeSwitch from "../components/ThemeSwitch";
 import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
 import "./NurseDashboard.css";
@@ -51,7 +53,9 @@ export default function NurseDashboard({ onLogout }) {
                 <PatientDirectory selected={patient} onSelect={selectPatient} />
                 <div className="workspace-content">
                     {patient && <a className="selected-care-link" href="#patient-care-details">View care details for {patient.name} ↓</a>}
+                    <NurseAlertSound />
                     <NoiseAlertFeed />
+                    <FaceMonitorAlertFeed />
                     <PatientRequestFeed patient={patient} onSelectPatient={selectPatient} view={view} onViewChange={setView} />
                     {patient ? <PatientCarePanels key={patient.id} patient={patient} /> :
                         <section id="patient-care-details" className="care-selection-prompt">

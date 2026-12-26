@@ -2,13 +2,17 @@
 import sys
 import threading
 import time
+import json
+from contextlib import closing
+from datetime import datetime, timezone
 from pathlib import Path
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import cv2
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from care_workflow import connect
 
 RUNTIME = Path(__file__).with_name("face_tracker_runtime")
 sys.path.insert(0, str(RUNTIME))
@@ -35,15 +39,88 @@ report_files = {}
 event_log_path = None
 shown_reading = None
 report_folder = RUNTIME / "reports"
+active_alert_id = None
+patient_record_id = None
+alert_store_error = None
 
 
 class StartRequest(BaseModel):
     patient: str = Field(default="TEST-01", min_length=1, max_length=32)
     camera: int = Field(default=0, ge=0, le=8)
+    patient_id: int | None = Field(default=None, gt=0)
 
 
 class BaselineRequest(BaseModel):
     action: str = Field(pattern="^(record|accept|retry)$")
+
+
+def ensure_alert_table(db):
+    db.execute("""CREATE TABLE IF NOT EXISTS face_monitor_alerts (
+        id TEXT PRIMARY KEY,
+        patient_id INTEGER REFERENCES patients(id),
+        patient_code TEXT NOT NULL,
+        level TEXT NOT NULL,
+        reason TEXT NOT NULL,
+        created TEXT NOT NULL,
+        acknowledged INTEGER NOT NULL DEFAULT 0,
+        acknowledged_at TEXT,
+        score INTEGER,
+        feeling TEXT,
+        movements TEXT NOT NULL DEFAULT '[]',
+        duration_seconds REAL,
+        pain_percent REAL
+    )""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(face_monitor_alerts)")}
+    for name, kind in (("score", "INTEGER"), ("feeling", "TEXT"),
+                       ("movements", "TEXT NOT NULL DEFAULT '[]'"),
+                       ("duration_seconds", "REAL"), ("pain_percent", "REAL")):
+        if name not in columns:
+            db.execute(f"ALTER TABLE face_monitor_alerts ADD COLUMN {name} {kind}")
+    db.commit()
+
+
+def store_nurse_alert(alert_id, patient_id, code, alert):
+    created = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with closing(connect()) as db, db:
+        ensure_alert_table(db)
+        db.execute("""INSERT INTO face_monitor_alerts
+            (id, patient_id, patient_code, level, reason, created, score, feeling, movements, duration_seconds, pain_percent)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            (alert_id, patient_id, code, alert["level"], alert["reason"], created,
+             alert.get("score"), alert.get("feeling"), json.dumps(alert.get("movements", [])),
+             alert.get("duration_seconds"), alert.get("pain_percent")))
+
+
+def acknowledge_nurse_alert(alert_id):
+    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with closing(connect()) as db, db:
+        ensure_alert_table(db)
+        cursor = db.execute("""UPDATE face_monitor_alerts SET acknowledged=1,
+                               acknowledged_at=COALESCE(acknowledged_at, ?)
+                               WHERE id=?""", (stamp, alert_id))
+        return cursor.rowcount > 0
+
+
+def list_nurse_alerts():
+    with closing(connect()) as db:
+        ensure_alert_table(db)
+        rows = db.execute("""SELECT a.id, a.patient_id, a.patient_code, a.level, a.reason,
+                                   a.created, a.acknowledged, a.acknowledged_at,
+                                   a.score, a.feeling, a.movements,
+                                   a.duration_seconds, a.pain_percent,
+                                   p.name, p.room
+                            FROM face_monitor_alerts a
+                            LEFT JOIN patients p ON p.id=a.patient_id
+                            ORDER BY a.acknowledged ASC, a.created DESC LIMIT 100""").fetchall()
+        items = []
+        for row in rows:
+            item = dict(row)
+            try:
+                item["movements"] = json.loads(item.get("movements") or "[]")
+            except (TypeError, json.JSONDecodeError):
+                item["movements"] = []
+            items.append(item)
+        return items
 
 
 def _preview(frame, face):
@@ -74,7 +151,7 @@ def _baseline(cam):
 def _run(camera_index):
     global camera, monitor, session, alerts, latest_jpeg, last_update
     global baseline_action, pending_baseline, baseline_warning, baseline_error, last_report
-    global event_log_path, shown_reading, report_files
+    global event_log_path, shown_reading, report_files, active_alert_id, alert_store_error
     cam = None
     next_second = time.monotonic()
     next_sound = 0.0
@@ -124,7 +201,23 @@ def _run(camera_index):
                 active_monitor.update(face, now)
                 new = alerts.update(active_monitor, now)
                 if new:
+                    new["score"] = active_monitor.face_score if active_monitor.state != "NO FACE" else None
+                    new["feeling"] = active_monitor.feeling
+                    new["movements"] = list(active_monitor.movements)
+                    new["duration_seconds"] = ft.RULES[new["reason"]][1]
+                    new["pain_percent"] = round(active_monitor.strengths.get("PAIN", 0.0) * 100, 1)
                     active_session.alert(new)
+                    alert_id = uuid4().hex
+                    new["id"] = alert_id
+                    with lock:
+                        active_alert_id = alert_id
+                    try:
+                        store_nurse_alert(alert_id, patient_record_id, patient_code, new)
+                        with lock:
+                            alert_store_error = None
+                    except Exception as exc:
+                        with lock:
+                            alert_store_error = str(exc)
                     next_sound = now
                 if alerts.active and now >= next_sound:
                     ft.sound()
@@ -180,11 +273,19 @@ def _run(camera_index):
 def start(data: StartRequest):
     global worker, patient_code, monitor, alerts, session, latest_jpeg, last_report
     global baseline_action, pending_baseline, baseline_warning, baseline_error, last_update
-    global event_log_path, shown_reading, report_files
+    global event_log_path, shown_reading, report_files, active_alert_id, patient_record_id, alert_store_error
+    if data.patient_id is not None:
+        with closing(connect()) as db:
+            row = db.execute("SELECT room FROM patients WHERE id=?", (data.patient_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Patient record not found.")
     with lock:
         if worker and worker.is_alive():
             raise HTTPException(409, "The face monitor camera is already active.")
         patient_code = data.patient
+        patient_record_id = data.patient_id
+        active_alert_id = None
+        alert_store_error = None
         monitor = session = None
         alerts = ft.Alerts()
         latest_jpeg = None
@@ -236,9 +337,13 @@ def status():
         if monitor is not None:
             face = {"score": monitor.face_score, "feeling": monitor.feeling, "state": monitor.state,
                     "movements": list(monitor.movements), "strengths": dict(monitor.strengths)}
-        return {"running": True, "patient": patient_code, "face": face, "alert": dict(alerts.active) if alerts.active else None,
+        active_alert = dict(alerts.active) if alerts.active else None
+        if active_alert and active_alert_id:
+            active_alert["id"] = active_alert_id
+        return {"running": True, "patient": patient_code, "face": face, "alert": active_alert,
                 "baseline_waiting": pending_baseline is not None, "baseline_warning": baseline_warning,
-                "baseline_error": baseline_error, "has_frame": latest_jpeg is not None and age < 2}
+                "baseline_error": baseline_error, "alert_store_error": alert_store_error,
+                "has_frame": latest_jpeg is not None and age < 2}
 
 
 @router.get("/video")
@@ -260,11 +365,38 @@ def video():
 
 @router.post("/acknowledge")
 def acknowledge():
+    global active_alert_id
     with lock:
+        alert_id = active_alert_id
         if alerts.active:
             alerts.answer(time.monotonic())
             if session:
                 session.answered(time.monotonic())
+            active_alert_id = None
+    acknowledged = acknowledge_nurse_alert(alert_id) if alert_id else False
+    return {"acknowledged": acknowledged}
+
+
+@router.get("/alerts")
+def nurse_alerts():
+    try:
+        return list_nurse_alerts()
+    except Exception as exc:
+        raise HTTPException(503, "Nurse alert history is unavailable.") from exc
+
+
+@router.post("/alerts/{alert_id}/acknowledge")
+def acknowledge_from_nurse(alert_id: str):
+    global active_alert_id
+    acknowledged = acknowledge_nurse_alert(alert_id)
+    with lock:
+        if active_alert_id == alert_id and alerts.active:
+            alerts.answer(time.monotonic())
+            if session:
+                session.answered(time.monotonic())
+            active_alert_id = None
+    if not acknowledged:
+        raise HTTPException(404, "Alert was already acknowledged or no longer exists.")
     return {"acknowledged": True}
 
 

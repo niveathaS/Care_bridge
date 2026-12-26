@@ -123,6 +123,8 @@
 }
 .gaze-session-tools span { color: var(--theme-muted); }
 .assist-page .gaze-session-tools button { padding: 6px 10px; font-size: 13px; }
+.assist-page .gaze-session-tools .delete-calibration-button { border-color: #a63a47; color: #a12635; background: transparent; }
+.assist-page[data-theme="dark"] .gaze-session-tools .delete-calibration-button { color: #ff9aa5; border-color: #9d4a54; }
 .assist-board.gaze-screen {
     position: fixed; z-index: 50; inset: 0; width: 100vw; height: 100vh; height: 100dvh;
     max-width: none; aspect-ratio: auto; margin: 0; border: 0; border-radius: 0;

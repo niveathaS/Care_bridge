@@ -23,9 +23,6 @@ function boardLayout(element) {
     const { x, y, width, height } = element.getBoundingClientRect();
     return [x, y, width, height];
 }
-function sameLayout(a, b) {
-    return Boolean(a && b && a.every((value, i) => Math.abs(value - b[i]) <= 4));
-}
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 export default function PatientAssist() {
@@ -55,7 +52,6 @@ export default function PatientAssist() {
     const [message, setMessage] = useState("Choose a patient, then start the camera with their permission.");
     const sessionRef = useRef(null);
     const boardRef = useRef(null);
-    const layoutRef = useRef(null);
     const current = useRef({ step: "choose", selection: 0, submission: null });
     const confirmArm = useRef({ armed: false, since: null, last: null });
     const mic = usePatientMicrophone(session);
@@ -134,17 +130,21 @@ export default function PatientAssist() {
         const id = crypto.randomUUID();
         sessionRef.current = id;
         try {
-            await mediaApi("/patient-assist/camera/start", { patient_id: patient, session_id: id });
+            const result = await mediaApi("/patient-assist/camera/start", { patient_id: patient, session_id: id });
+            const saved = result.calibration?.saved ? result.calibration : null;
             setSession(id);
             changeStep("choose");
-            layoutRef.current = null;
-            setReport(null);
+            setReport(saved ? { ...saved.report, saved_at: saved.updated } : null);
             setPoint(null);
             setPhase("train");
             setTarget(0);
-            setMode("ready");
-            setMessage("Camera is ready. Make sure the patient's face is visible, then begin calibration.");
-            requestAnimationFrame(() => boardRef.current?.scrollIntoView({ block: "center", behavior: "instant" }));
+            setMode(saved ? "tracking" : "ready");
+            setMessage(saved
+                ? "Saved patient calibration loaded. Gaze selection is on. Calibration stays saved until you delete it."
+                : "Camera is ready. Make sure the patient's face is visible, then calibrate this patient once.");
+            requestAnimationFrame(() => {
+                if (!saved) boardRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
+            });
         } catch (error) {
             sessionRef.current = null;
             setMessage(error.message);
@@ -155,7 +155,6 @@ export default function PatientAssist() {
         const id = sessionRef.current;
         sessionRef.current = null;
         setSession(null);
-        layoutRef.current = null;
         setPoint(null);
         mic.stop();
         setMode("off");
@@ -198,7 +197,6 @@ export default function PatientAssist() {
             try {
                 await wait(500);
                 if (!active) return;
-                layoutRef.current = boardLayout(boardRef.current);
                 await mediaApi("/patient-assist/camera/calibration/reset", { session_id: session });
                 for (let i = 0; i < targets.length && active; i++) await captureTarget("train", i);
                 if (!active) return;
@@ -249,24 +247,6 @@ export default function PatientAssist() {
     }, [session, mode]);
 
     useEffect(() => {
-        if (!session || !["calibrate", "preview", "tracking"].includes(mode)) return;
-        function checkLayout() {
-            if (layoutRef.current && !sameLayout(layoutRef.current, boardLayout(boardRef.current))) {
-                setMode("layout-changed");
-                setPoint(null);
-                clearDwell();
-                setMessage("The board moved. Recalibrate in its current position before using gaze.");
-            }
-        }
-        window.addEventListener("resize", checkLayout);
-        window.addEventListener("scroll", checkLayout, true);
-        return () => {
-            window.removeEventListener("resize", checkLayout);
-            window.removeEventListener("scroll", checkLayout, true);
-        };
-    }, [session, mode, clearDwell]);
-
-    useEffect(() => {
         if (!session || !["preview", "tracking"].includes(mode)) return;
         let active = true, timer, dwell = emptyDwell();
         async function poll() {
@@ -277,11 +257,6 @@ export default function PatientAssist() {
                     setMode("camera-error");
                     setMessage(result.error || "Camera stopped. Stop the session and start again.");
                     clearDwell();
-                    return;
-                }
-                if (!sameLayout(layoutRef.current, boardLayout(boardRef.current))) {
-                    setMode("layout-changed"); setPoint(null); clearDwell();
-                    setMessage("The board moved. Recalibrate before using gaze.");
                     return;
                 }
                 setPoint(result.point || null);
@@ -336,7 +311,6 @@ export default function PatientAssist() {
     }
 
     function retryCalibration() {
-        layoutRef.current = null;
         setReport(null);
         setPoint(null);
         setPhase("train");
@@ -345,18 +319,30 @@ export default function PatientAssist() {
         boardRef.current?.scrollIntoView({ block: "center", behavior: "instant" });
     }
 
+    async function deleteSavedCalibration() {
+        if (!session) return;
+        try {
+            await mediaApi("/patient-assist/camera/calibration/delete", { session_id: session });
+            setReport(null);
+            setPoint(null);
+            setTarget(0);
+            setPhase("train");
+            setMode("ready");
+            setMessage("Saved calibration deleted for this patient. Start calibration when the patient is ready.");
+        } catch (error) {
+            setMessage("Could not delete the saved calibration. " + error.message);
+        }
+    }
+
     useEffect(() => {
         if (!session) return undefined;
         function keyboardControls(event) {
-            const key = event.key.toLowerCase();
             if (event.key === "Escape") {
                 event.preventDefault();
                 stop();
-            } else if (key === "c" && mode !== "calibrate") {
-                retryCalibration();
             } else if (event.code === "Space" && mode === "ready") {
                 event.preventDefault();
-                setPhase("train"); setTarget(0); layoutRef.current = null;
+                setPhase("train"); setTarget(0);
                 setMode("calibrate"); setMessage("Look at each calibration dot when it appears.");
             }
         }
@@ -375,7 +361,7 @@ export default function PatientAssist() {
         </header>
         <nav className="communication-mode-nav" aria-label="Patient communication tools">
             <a className="communication-mode-active" href="?patient=1"><strong>Eye communication</strong><span>Gaze selection and request confirmation</span></a>
-            <a href="?patient=1&mode=face"><strong>Facial movement monitor</strong><span>Live facial score, alerts and session report</span></a>
+            <a href={"?patient=1&mode=face&patient_id=" + patient}><strong>Facial movement monitor</strong><span>Live facial score, alerts and session report</span></a>
         </nav>
         <p className="assist-intro">Select a request, then confirm it. Keep the hospital nurse-call system available.</p>
         <label>Patient <select value={patient} disabled={Boolean(session) || step !== "choose"}
@@ -408,22 +394,24 @@ export default function PatientAssist() {
         </section>}
         {session && mode === "ready" && <section className="calibration-ready">
             <strong>Camera ready</strong>
-            <p>Keep the head comfortable and steady. Press Start calibration to begin the same 19-point sequence used by the CMD tracker.</p>
+            <p>Keep the head comfortable and steady. Calibrate this patient once; the saved calibration will be reused until it is deleted.</p>
             <button type="button" onClick={() => {
-                setPhase("train"); setTarget(0); layoutRef.current = null;
+                setPhase("train"); setTarget(0);
                 setMode("calibrate"); setMessage("Look at each calibration dot when it appears.");
             }}>Start calibration</button>
         </section>}
-        {["preview", "tracking", "layout-changed"].includes(mode) && <aside className="gaze-session-tools">
-            <strong>{mode === "tracking" ? "Gaze selection on" : mode === "layout-changed" ? "Recalibration needed" : "Cursor preview"}</strong>
+        {["preview", "tracking"].includes(mode) && <aside className="gaze-session-tools">
+            <strong>{mode === "tracking" ? "Gaze selection on" : "Cursor preview"}</strong>
             <span>Patient: {patientRecord?.name || "Not selected"}</span>
+            {report?.saved_at && <span>Calibration saved: {new Date(report.saved_at).toLocaleString()}</span>}
             <span>{quality || "Waiting for eyes"}</span>
             <span>Visible face movement: {faceStatus.label}</span>
             {!!faceStatus.movements.length && <span>{faceStatus.movements.join(", ")}</span>}
             {report && <span>{report.targets.filter(item => item.passed).length}/{report.targets.length} checks passed · Right tile {Math.round((report.right_tile_accuracy || 0) * 100)}% · Right row {Math.round((report.row_accuracy || 0) * 100)}% · Selectable {Math.round((report.selectable_accuracy || 0) * 100)}%</span>}
             {report?.typical_error_pixels != null && <span>Typical error {report.typical_error_pixels} px on {report.screen.width}×{report.screen.height}</span>}
-            {mode === "preview" && <span>Selection paused because validation did not pass · C recalibrates · Esc stops camera</span>}
+            {mode === "preview" && <span>Selection paused because validation did not pass. Stop camera when finished.</span>}
             {mode !== "tracking" && <button onClick={retryCalibration}>Recalibrate</button>}
+            {mode === "tracking" && <button className="delete-calibration-button" onClick={deleteSavedCalibration}>Delete saved calibration</button>}
             {session && !mic.enabled && <button onClick={mic.start}>Enable microphone</button>}
             {session && mic.enabled && <button onClick={mic.stop}>Stop microphone</button>}
             <span>Microphone: {mic.status}</span>
@@ -487,7 +475,7 @@ export default function PatientAssist() {
                     : <button onClick={stop}>Stop camera and microphone</button>}
                 {session && !mic.enabled && <button onClick={mic.start}>Enable microphone</button>}
                 {session && mic.enabled && <button onClick={mic.stop}>Stop microphone</button>}
-                {session && ["calibration-error", "layout-changed"].includes(mode) && <button onClick={retryCalibration}>Retry calibration</button>}
+                {session && mode === "calibration-error" && <button onClick={retryCalibration}>Retry calibration</button>}
             </div>
             <small>Camera - {mode === "off" ? "Off" : mode === "ready" ? "Ready" : mode === "tracking" ? "Tracking" : mode === "preview" ? "Preview" : mode === "calibrate" ? "Calibrating" : "Needs attention"} | Microphone - {mic.status}</small>
             {mic.enabled && <small>Sound level - {mic.meterStatus}</small>}
