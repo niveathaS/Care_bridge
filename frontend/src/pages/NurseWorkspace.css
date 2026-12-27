@@ -18,14 +18,12 @@
 }
 .nurse-dashboard .nurse-brand { gap: 12px; }
 .nurse-dashboard .nurse-logo {
-    width: 42px;
-    height: 42px;
-    display: grid;
-    place-items: center;
+    display: block;
+    width: 48px;
+    height: 44px;
+    flex: 0 0 48px;
     padding: 0;
-    border-radius: 12px;
-    background: var(--cw-teal);
-    color: #fff;
+    object-fit: contain;
 }
 .nurse-brand-text { display: grid; line-height: 1.25; }
 .nurse-brand-text strong { font-size: 21px; letter-spacing: -.04em; }
