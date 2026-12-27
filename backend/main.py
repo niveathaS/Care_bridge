@@ -56,3 +56,9 @@ app.include_router(noise_router)
 
 from face_monitor_api import router as face_monitor_router
 app.include_router(face_monitor_router)
+
+from body_monitor_api import router as body_monitor_router
+app.include_router(body_monitor_router)
+
+from model_outputs import router as model_outputs_router
+app.include_router(model_outputs_router)

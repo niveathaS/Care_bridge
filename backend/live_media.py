@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 import noise_alerts
+import model_outputs
 from typing import Literal
 
 router = APIRouter(prefix="/care/live", tags=["Live patient media"])
@@ -22,15 +23,30 @@ def begin_session(patient_id, session_id):
     with _lock:
         if _session is not None:
             raise HTTPException(409, "A camera session is already active.")
+        audio_output_id = model_outputs.start_session("voice_audio", patient_id,
+                                                       source_session_id=session_id)
         _session = {"patient_id": patient_id, "id": str(session_id), "frame": None,
-                    "frame_number": 0, "frame_at": 0.0, "noise": noise_alerts.NoiseMonitor(), "microphone_enabled": False, "offer": None, "answer": None, "peer_id": None}
+                    "frame_number": 0, "frame_at": 0.0, "noise": noise_alerts.NoiseMonitor(),
+                    "microphone_enabled": False, "audio_output_id": audio_output_id,
+                    "audio_last_output_at": 0.0, "offer": None, "answer": None, "peer_id": None}
+        model_outputs.record(audio_output_id, "voice_audio", {
+            "audio_available": False, "voice_activity_detected": None,
+            "vocalisation_frequency": None, "sound_intensity": None,
+            "pitch_mean": None, "pitch_variation": None, "vocalisation_duration": None,
+            "audio_quality": "Microphone not enabled; voice and pitch are not measured",
+        }, patient_id=patient_id, status="unavailable", data_quality="No microphone input", duration=0.0)
 
 
 def end_session(session_id):
     global _session
     with _lock:
         if _session and _session["id"] == str(session_id):
+            output_id = _session.get("audio_output_id")
             _session = None
+        else:
+            output_id = None
+    if output_id:
+        model_outputs.end_session(output_id, status="completed")
 
 
 def publish_frame(session_id, jpeg):
@@ -89,9 +105,19 @@ def microphone(session_id: UUID, data: MicrophoneState):
     with _lock:
         session = require_session(session_id)
         session["microphone_enabled"] = data.enabled
+        output_id = session.get("audio_output_id")
         if not data.enabled:
             session["noise"].reset()
             session.update(peer_id=None, offer=None, answer=None)
+    if output_id:
+        model_outputs.record(output_id, "voice_audio", {
+            "audio_available": data.enabled, "voice_activity_detected": None,
+            "vocalisation_frequency": None, "sound_intensity": None,
+            "pitch_mean": None, "pitch_variation": None, "vocalisation_duration": None,
+            "audio_quality": ("Microphone input enabled; only relative sound level is available"
+                              if data.enabled else "Microphone input disabled"),
+        }, status="successful" if data.enabled else "unavailable",
+           data_quality="Relative level only; voice activity and pitch are not measured", duration=0.0)
     return {"enabled": data.enabled}
 
 
@@ -114,7 +140,25 @@ def level_sample(session_id: UUID, data: LevelSample):
         if event:
             noise_alerts.record(session["patient_id"], session_id, event)
             monitor.saved()
-        return monitor.status(monotonic())
+        output_id = session.get("audio_output_id")
+        sample_time = monotonic()
+        should_store = output_id and sample_time - session["audio_last_output_at"] >= 1.0
+        if should_store:
+            elapsed = sample_time - session["audio_last_output_at"] if session["audio_last_output_at"] else 1.0
+            session["audio_last_output_at"] = sample_time
+        current_status = monitor.status(sample_time)
+    if should_store:
+        model_outputs.record(output_id, "voice_audio", {
+            "audio_available": True,
+            "voice_activity_detected": None,
+            "vocalisation_frequency": None,
+            "sound_intensity": data.dbfs,
+            "pitch_mean": None,
+            "pitch_variation": None,
+            "vocalisation_duration": None,
+            "audio_quality": "Relative microphone amplitude in dBFS; voice activity and pitch are not measured",
+        }, status="successful", data_quality="Microphone level sample available", duration=elapsed)
+    return current_status
 
 
 @router.post("/sessions/{session_id}/noise-threshold")

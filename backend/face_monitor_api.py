@@ -13,6 +13,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from care_workflow import connect
+import model_outputs
 
 RUNTIME = Path(__file__).with_name("face_tracker_runtime")
 sys.path.insert(0, str(RUNTIME))
@@ -42,6 +43,7 @@ report_folder = RUNTIME / "reports"
 active_alert_id = None
 patient_record_id = None
 alert_store_error = None
+output_session_id = None
 
 
 class StartRequest(BaseModel):
@@ -129,6 +131,56 @@ def _preview(frame, face):
     return encoded.tobytes() if ok else None
 
 
+def _face_output(face, active_monitor):
+    """Build standardized facial fields from measurements already in use."""
+    features = {
+        "face_detected": face is not None,
+        "face_confidence": None,
+        "eye_aspect_ratio": None,
+        "mouth_aspect_ratio": None,
+        "eyebrow_distance": None,
+        "facial_movement_score": None,
+        "expression_features": {},
+        "face_orientation": None,
+        "face_score": None,
+        "face_state": "NO FACE",
+        "expression_label": "NO FACE",
+        "movement_labels": [],
+        "expression_strengths": {},
+        "pain_meter_percent": None,
+    }
+    if face is None:
+        return features, "No face landmarks detected", "unavailable"
+
+    p = face.points
+    def dist(first, second):
+        return float(((p[first][0] - p[second][0]) ** 2 +
+                      (p[first][1] - p[second][1]) ** 2) ** 0.5)
+
+    eye_widths = [max(dist(33, 133), 1e-6), max(dist(362, 263), 1e-6)]
+    eye_openings = [
+        (dist(159, 145) + dist(158, 153)) / (2 * eye_widths[0]),
+        (dist(386, 374) + dist(385, 380)) / (2 * eye_widths[1]),
+    ]
+    brow_y = float(p[[70, 63, 105, 336, 296, 334], 1].mean())
+    eye_y = float(p[[33, 133, 362, 263], 1].mean())
+    features.update({
+        "eye_aspect_ratio": sum(eye_openings) / 2,
+        "mouth_aspect_ratio": dist(13, 14) / max(dist(61, 291), 1e-6),
+        "eyebrow_distance": abs(brow_y - eye_y) / max(sum(eye_widths) / 2, 1e-6),
+        "facial_movement_score": float(active_monitor.score),
+        "expression_features": {name: float(value) for name, value in face.shapes.items()},
+        "face_orientation": face.matrix.tolist(),
+        "face_score": int(active_monitor.face_score),
+        "face_state": str(active_monitor.state),
+        "expression_label": str(active_monitor.feeling),
+        "movement_labels": list(active_monitor.movements),
+        "expression_strengths": {name: float(value) for name, value in active_monitor.strengths.items()},
+        "pain_meter_percent": round(float(active_monitor.strengths.get("PAIN", 0.0)) * 100, 1),
+    })
+    return features, "Face landmarks detected; model confidence is not supplied", "successful"
+
+
 def _baseline(cam):
     samples, started = [], time.monotonic()
     while time.monotonic() - started < 8 and (time.monotonic() - started < 3 or len(samples) < 10):
@@ -152,6 +204,7 @@ def _run(camera_index):
     global camera, monitor, session, alerts, latest_jpeg, last_update
     global baseline_action, pending_baseline, baseline_warning, baseline_error, last_report
     global event_log_path, shown_reading, report_files, active_alert_id, alert_store_error
+    global output_session_id
     cam = None
     next_second = time.monotonic()
     next_sound = 0.0
@@ -224,7 +277,19 @@ def _run(camera_index):
                     next_sound = now + (5 if alerts.active["level"] == "CHECK NOW" else 20)
                 if now >= next_second:
                     active_session.second(active_monitor, alerts)
+                    output_id = output_session_id
                     next_second = max(next_second + 1, now)
+                else:
+                    output_id = None
+                if output_id:
+                    try:
+                        output_features, quality, output_status = _face_output(face, active_monitor)
+                        model_outputs.record(output_id, "facial_behaviour", output_features,
+                                             patient_id=patient_record_id, patient_code=patient_code,
+                                             data_quality=quality, status=output_status, duration=1.0)
+                    except Exception as exc:
+                        with lock:
+                            alert_store_error = f"Observation storage failed: {exc}"
                 reading = (active_monitor.face_score, active_monitor.feeling)
                 with lock:
                     if event_log_path is None:
@@ -267,6 +332,19 @@ def _run(camera_index):
                                 "summary": str(base) + "_summary.txt"}
                 session = None
             monitor = None
+        if output_session_id:
+            try:
+                if baseline_error:
+                    error_features, _, _ = _face_output(None, None)
+                    model_outputs.record(output_session_id, "facial_behaviour", error_features,
+                                         patient_id=patient_record_id, patient_code=patient_code,
+                                         data_quality=baseline_error, status="error", duration=0.0)
+                model_outputs.end_session(output_session_id,
+                                          status="error" if baseline_error else "completed",
+                                          summary=last_report)
+            except Exception as exc:
+                with lock:
+                    alert_store_error = f"Session storage failed: {exc}"
 
 
 @router.post("/start")
@@ -274,6 +352,7 @@ def start(data: StartRequest):
     global worker, patient_code, monitor, alerts, session, latest_jpeg, last_report
     global baseline_action, pending_baseline, baseline_warning, baseline_error, last_update
     global event_log_path, shown_reading, report_files, active_alert_id, patient_record_id, alert_store_error
+    global output_session_id
     if data.patient_id is not None:
         with closing(connect()) as db:
             row = db.execute("SELECT room FROM patients WHERE id=?", (data.patient_id,)).fetchone()
@@ -282,8 +361,13 @@ def start(data: StartRequest):
     with lock:
         if worker and worker.is_alive():
             raise HTTPException(409, "The face monitor camera is already active.")
+        try:
+            new_output_session = model_outputs.start_session("facial_behaviour", data.patient_id, data.patient)
+        except Exception as exc:
+            raise HTTPException(503, "Could not create the face-monitor database session.") from exc
         patient_code = data.patient
         patient_record_id = data.patient_id
+        output_session_id = new_output_session
         active_alert_id = None
         alert_store_error = None
         monitor = session = None
