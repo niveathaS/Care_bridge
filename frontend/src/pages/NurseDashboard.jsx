@@ -26,11 +26,7 @@ export default function NurseDashboard({ onLogout }) {
     return <div className="nurse-dashboard" data-theme={theme}>
         <header className="nurse-header">
             <div className="nurse-brand">
-                <span className="nurse-logo" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-                        <path d="M9 3h6v6h6v6h-6v6H9v-6H3V9h6z" />
-                    </svg>
-                </span>
+                <img className="nurse-logo" src="/images/carebridge-brand-mark.png" alt="" aria-hidden="true" />
                 <div className="nurse-brand-text"><strong>CareBridge</strong><span>Nursing workspace</span></div>
             </div>
             <div className="nurse-header-right">

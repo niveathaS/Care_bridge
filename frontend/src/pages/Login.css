@@ -107,7 +107,7 @@
     background-size: 16px 16px;
     pointer-events: none;
 }
-.care-illustration { display: block; position: relative; width: 100%; height: auto; }
+.care-illustration { display: block; position: relative; width: 100%; aspect-ratio: 2.24 / 1; object-fit: cover; object-position: center; }
 .portal-intro-caption { display: flex; align-items: center; gap: 11px; margin-top: 15px; }
 .portal-caption-mark {
     display: grid;
@@ -216,3 +216,300 @@
     .portal-intro > p { margin-bottom: 0; }
     .portal-card { border-radius: 16px; }
 }
+.portal-login .portal-mark { display: block; width: 48px; height: 44px; flex: 0 0 48px; object-fit: contain; background: transparent; }
+.portal-art::before { display: none; }
+
+/* Controls within the sign-in card. */
+.portal-login .portal-field select {
+    width: 100%;
+    height: 48px;
+    padding: 0 13px;
+    border: 1px solid var(--portal-line);
+    border-radius: 10px;
+    color: var(--portal-ink);
+    background: var(--portal-surface);
+    font: inherit;
+    cursor: pointer;
+}
+.portal-login-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 18px;
+    font-size: 14px;
+}
+.portal-login-options label { display: inline-flex; align-items: center; gap: 6px; }
+.portal-login-options input { accent-color: #126b70; }
+.portal-login-options button, .portal-register button {
+    border: 0;
+    padding: 0;
+    color: var(--portal-accent);
+    background: transparent;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+}
+.portal-login-options button:hover, .portal-register button:hover { text-decoration: underline; }
+.portal-register { margin: 18px 0 0; text-align: center; font-size: 14px; color: var(--portal-muted); }
+.portal-patient-note { margin: 0 0 16px; color: var(--portal-muted); font-size: 14px; }
+.portal-login .portal-communication-link { display: flex; align-items: center; gap: 10px; }
+.portal-communication-link img { width: 38px; height: 38px; object-fit: cover; border-radius: 8px; }
+.portal-communication-link span:last-child { margin-left: auto; }
+.portal-help {
+    width: min(90vw, 400px);
+    margin: auto;
+    padding: 24px;
+    border: 1px solid var(--portal-line);
+    border-radius: 16px;
+    background: var(--portal-surface);
+    color: var(--portal-ink);
+}
+.portal-help::backdrop { background: #10212b80; }
+.portal-help p { margin: 10px 0 16px; color: var(--portal-muted); }
+.portal-help button { padding: 8px 16px; border: 1px solid var(--portal-line); border-radius: 8px; background: var(--portal-soft); color: var(--portal-ink); cursor: pointer; }
+
+
+/* Blue glass styling is limited to the sign-in card. */
+.portal-login .portal-card {
+    --card-ink: #f5f9ff;
+    --card-muted: #d0deed;
+    --card-line: #a8c4df80;
+    color: var(--card-ink);
+    background: radial-gradient(ellipse at 50% 0%, #947958 0%, #435674 34%, #153653 76%, #102b47 100%);
+    border: 1px solid var(--card-line);
+    border-radius: 20px;
+    box-shadow: 0 18px 50px #0c294745, inset 0 1px #ffffff30;
+}
+.portal-login .portal-card-heading h2 { color: var(--card-ink); }
+.portal-login .portal-card-heading p { color: var(--card-muted); }
+.portal-login .portal-card .portal-kicker { color: #b9e3ff; }
+.portal-login .portal-card .portal-field label { color: var(--card-ink); }
+.portal-login .portal-card .portal-field input,
+.portal-login .portal-card .portal-field select {
+    border: 1px solid var(--card-line);
+    border-radius: 24px;
+    background: #102b4780;
+    color: var(--card-ink);
+    color-scheme: dark;
+}
+.portal-login .portal-card .portal-field input::placeholder { color: #c0d0e0; }
+.portal-login .portal-card .portal-password button { color: #c1e8ff; }
+.portal-login .portal-card .portal-submit {
+    border-radius: 25px;
+    background: #f4f8ff;
+    color: #112e49;
+}
+.portal-login .portal-card .portal-submit:hover { background: #d8eaff; }
+.portal-login .portal-card .portal-patient-link { border-color: var(--card-line); }
+.portal-login .portal-card .portal-patient-link a { color: #c1e8ff; }
+.portal-login .portal-card :focus-visible { outline-color: #c1e8ff; }
+
+/* The reference finish belongs to the sign-in card only. */
+.portal-login .portal-card {
+    position: relative;
+    background-color: #143451;
+    background-image:
+        radial-gradient(ellipse 170px 145px at 50% 0%, #dfb77dcc, #9b805c66 35%, transparent 76%),
+        linear-gradient(180deg, #36567391, #102f4ed9 74%),
+        url('/images/login-brick-wall.svg');
+    background-size: auto, auto, 192px 88px;
+    background-position: center, center, 0 0;
+    border: 1px solid #a6bfd68c;
+    border-radius: 18px;
+    box-shadow: 0 18px 50px #0c294745, inset 0 1px #ffffff35;
+}
+.portal-login .portal-card .portal-field input,
+.portal-login .portal-card .portal-field select {
+    background: #102b478c;
+    border: 1px solid #aac3d784;
+    border-radius: 25px;
+    color: #f5f9ff;
+    color-scheme: dark;
+}
+.portal-login .portal-card .portal-submit {
+    border-radius: 25px;
+    background: #f5f9ff;
+    color: #16334e;
+}
+.portal-login .portal-card .portal-submit:hover { background: #d7eaff; }
+
+/* Teal page and sign-in styling. */
+.login-page.portal-login[data-theme] {
+    --portal-bg: #00262c;
+    --portal-surface: #0c303b;
+    --portal-ink: #f2f8fa;
+    --portal-muted: #d0e2e7;
+    --portal-line: #84abb66b;
+    --portal-accent: #30e4e4;
+    --portal-soft: #15444c;
+    --theme-surface: #123741;
+    --theme-text: #f2f8fa;
+    --theme-line: #537780;
+    padding: 0 clamp(18px, 9.2vw, 164px);
+    color: var(--portal-ink);
+    background: #00262c url('/images/login-teal-background.svg') center / cover no-repeat fixed;
+    color-scheme: dark;
+}
+.login-page.portal-login[data-theme] .portal-header,
+.login-page.portal-login[data-theme] .portal-layout,
+.login-page.portal-login[data-theme] .portal-footer { max-width: 1440px; }
+.portal-login .portal-header { min-height: 94px; border-color: #8cabb27a; }
+.portal-login .portal-mark { width: 60px; height: 50px; flex-basis: 60px; }
+.portal-login .portal-brand strong { font-size: clamp(23px, 1.8vw, 31px); }
+.portal-login .portal-brand span:not(.portal-mark) { font-size: 15px; }
+.portal-login .theme-switch .theme-switch-toggle {
+    width: 46px; height: 46px; flex-basis: 46px; border-radius: 13px;
+}
+.portal-login .portal-layout {
+    grid-template-columns: minmax(0, 1.54fr) minmax(320px, 1fr);
+    gap: clamp(32px, 6vw, 104px);
+    padding: clamp(34px, 6vh, 64px) 0 22px;
+}
+.portal-login .portal-intro h1 {
+    max-width: none;
+    font-size: clamp(38px, 4.45vw, 80px);
+    line-height: 1.06;
+    letter-spacing: -.055em;
+    text-wrap: balance;
+    margin: 22px 0;
+}
+.portal-login .portal-intro > p {
+    max-width: 680px;
+    font-size: clamp(17px, 1.35vw, 24px);
+    line-height: 1.55;
+    margin-bottom: 28px;
+}
+.portal-login .portal-kicker { color: var(--portal-accent); }
+.portal-login .portal-art { border-radius: 26px; border-color: #80adb18c; }
+.portal-login .care-illustration { aspect-ratio: 2.24 / 1; object-fit: cover; }
+.portal-login .portal-caption-mark {
+    width: 44px; height: 44px;
+    border: 1px solid #70a8ad50;
+    background: #0a3840;
+    color: #38e2e1;
+}
+.portal-login .portal-intro-caption strong { font-size: 16px; }
+.portal-login .portal-intro-caption div span { font-size: 14px; }
+.portal-login[data-theme] .portal-card {
+    --card-ink: #f2f8fa;
+    --card-muted: #d0e3e8;
+    --card-line: #77a3af88;
+    color: var(--card-ink);
+    background: radial-gradient(ellipse 160px 85px at 50% 0%, #27d7d660, transparent 80%),
+        linear-gradient(155deg, #163d4bef, #082731f5 72%);
+    border: 1px solid #30d6d9;
+    border-radius: 23px;
+    padding: clamp(24px, 3vw, 50px);
+    box-shadow: 0 18px 48px #001a2380, inset 0 1px #ffffff18;
+}
+.portal-login[data-theme] .portal-card .portal-kicker { color: #39e2e1; }
+.portal-login .portal-card-heading { margin-bottom: 30px; }
+.portal-login .portal-card-heading h2 { font-size: clamp(32px, 2.8vw, 46px); }
+.portal-login .portal-card-heading p { font-size: clamp(15px, 1.15vw, 19px); }
+.portal-login .portal-card .portal-field { margin-bottom: 22px; }
+.portal-login .portal-card .portal-field label { font-size: 16px; margin-bottom: 9px; }
+.portal-login .portal-card .portal-field input,
+.portal-login .portal-card .portal-field select {
+    height: 56px;
+    border: 1px solid #6c99a7;
+    background: #092933b3;
+    color: #f2f8fa;
+    border-radius: 30px;
+    padding-left: 20px;
+    font-size: 16px;
+}
+.portal-login .portal-card .portal-field select { border-color: #26cdd0; cursor: pointer; }
+.portal-login .portal-card .portal-password button { color: #3ee4e3; right: 16px; }
+.portal-login[data-theme] .portal-card .portal-submit {
+    min-height: 58px;
+    border-radius: 30px;
+    background: linear-gradient(105deg, #36dddc, #16bcc5);
+    color: #03232d;
+    font-size: 19px;
+}
+.portal-login[data-theme] .portal-card .portal-submit:hover { background: #59e5e3; }
+.portal-login[data-theme] .portal-card .portal-patient-link { border-color: #8eb1ba88; }
+.portal-login[data-theme] .portal-card .portal-patient-link a { color: #f2f8fa; font-size: 16px; }
+.portal-login .portal-communication-link img { width: 46px; height: 46px; border-radius: 10px; }
+.portal-login .portal-card :focus-visible { outline-color: #35e2e0; }
+.portal-login[data-theme="light"] {
+    --portal-bg: #e8f5f4;
+    --portal-ink: #12343d;
+    --portal-muted: #355b65;
+    --portal-accent: #08767c;
+    --portal-line: #8aafb7;
+    color-scheme: light;
+    background: radial-gradient(ellipse at 5% 20%, #c4e9e5, transparent 50%), #e8f5f4;
+}
+@media (max-width: 900px) {
+    .login-page.portal-login[data-theme] { padding: 0 clamp(16px, 5vw, 42px); }
+    .portal-login .portal-layout { grid-template-columns: 1fr; max-width: 620px; gap: 28px; padding: 28px 0; }
+    .portal-login .portal-intro h1 { font-size: clamp(36px, 7vw, 58px); }
+    .portal-login .portal-header { min-height: 74px; }
+}
+
+
+.login-page.portal-login[data-theme="light"] {
+    --portal-bg: #e5f3f3;
+    --portal-ink: #10333c;
+    --portal-muted: #345962;
+    --portal-accent: #087b80;
+    --portal-line: #75a0a980;
+    --portal-surface: #f4fbfb;
+    --theme-text: #10333c;
+    --theme-surface: #e1f2f2;
+    color-scheme: light;
+    background: radial-gradient(ellipse at 5% 10%, #bde9e6, transparent 48%), #e5f3f3;
+}
+.portal-login[data-theme="light"] .portal-card {
+    --card-ink: #10333c;
+    --card-muted: #345962;
+    --card-line: #78a4ac;
+    background: radial-gradient(ellipse 160px 85px at 50% 0%, #83e6e780, transparent 80%), #f4fbfb;
+    border-color: #16878b;
+}
+.portal-login[data-theme="light"] .portal-card .portal-kicker { color: #087b80; }
+.portal-login[data-theme="light"] .portal-card .portal-field input,
+.portal-login[data-theme="light"] .portal-card .portal-field select {
+    color: #10333c;
+    background: #e3f3f3;
+    border-color: #78a4ac;
+    color-scheme: light;
+}
+.portal-login[data-theme="light"] .portal-card .portal-field input::placeholder { color: #486772; }
+.portal-login[data-theme="light"] .portal-card .portal-password button,
+.portal-login[data-theme="light"] .portal-card .portal-patient-link a { color: #096e76; }
+@media (max-width: 480px) {
+    .portal-login .portal-art { display: block; }
+    .portal-login .portal-intro-caption { display: flex; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .login-page.portal-login[data-theme] { background-attachment: scroll; }
+}
+
+.portal-login .portal-brand .portal-tagline {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 3px;
+    font-size: clamp(10px, .85vw, 13px);
+    font-weight: 700;
+    letter-spacing: .09em;
+    white-space: nowrap;
+    line-height: 1.4;
+}
+.portal-login .portal-brand .portal-tagline span { font-size: inherit; color: #8bd2eb; }
+.portal-login .portal-brand .portal-tagline span:nth-of-type(2),
+.portal-login .portal-brand .portal-tagline i { color: #ff6672; }
+.portal-login .portal-tagline i { font-style: normal; }
+.portal-login .portal-tagline::before, .portal-login .portal-tagline::after {
+    content: "";
+    width: 12px;
+    height: 1px;
+    background: #69afc8;
+}
+.portal-login[data-theme="light"] .portal-brand .portal-tagline span { color: #075a79; }
+.portal-login[data-theme="light"] .portal-brand .portal-tagline span:nth-of-type(2),
+.portal-login[data-theme="light"] .portal-brand .portal-tagline i { color: #ad2437; }

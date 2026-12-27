@@ -1,0 +1,133 @@
+/* Visual refinements for the public and patient screens. */
+.login-page.portal-login {
+    background-color: var(--portal-bg);
+    background-image:
+        radial-gradient(ellipse at 8% 22%, #79c9c52e, transparent 42%),
+        radial-gradient(ellipse at 94% 72%, #81a9c526, transparent 38%),
+        linear-gradient(145deg, var(--portal-bg), var(--portal-bg));
+}
+.portal-login .portal-header { position: relative; }
+.portal-login .portal-brand strong { letter-spacing: -.045em; }
+.portal-login .portal-kicker { letter-spacing: .12em; }
+.portal-login .portal-intro h1 { text-wrap: balance; }
+.portal-login .portal-art {
+    box-shadow: 0 16px 34px #173a4626;
+    border-color: var(--portal-line);
+}
+.portal-login .care-illustration { transition: filter .2s ease; }
+.portal-login .portal-art:hover .care-illustration { filter: saturate(1.08); }
+.portal-login .portal-card {
+    box-shadow: 0 22px 55px #173a461a, 0 3px 10px #173a460d;
+}
+.portal-login .portal-role-options button,
+.portal-login .portal-submit,
+.portal-login .portal-patient-link a,
+.portal-login .portal-field input {
+    transition: background-color .18s ease, border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+.portal-login .portal-role-options button:hover {
+    border-color: var(--portal-accent);
+    background: var(--portal-soft);
+    color: var(--portal-ink);
+}
+.portal-login .portal-field input:focus {
+    border-color: var(--portal-accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--portal-accent) 16%, transparent);
+}
+.portal-login .portal-submit:hover { box-shadow: 0 6px 16px #126b7040; }
+.portal-login .portal-submit:active { transform: translateY(1px); }
+.portal-login .portal-patient-link a:hover { text-underline-offset: 3px; }
+.portal-role-caption { margin: 9px 0 0; color: var(--portal-muted); font-size: 13px; line-height: 1.5; }
+
+.assist-page, .face-monitor-page {
+    background-image:
+        radial-gradient(ellipse at 0% 0%, #46a89d19, transparent 38%),
+        radial-gradient(ellipse at 100% 45%, #6597b515, transparent 38%);
+}
+.assist-page .assist-header, .face-monitor-page .face-monitor-header {
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--theme-line);
+    margin-bottom: 18px;
+}
+.assist-page .assist-header h1, .face-monitor-page .face-monitor-header h1 {
+    letter-spacing: -.045em;
+    line-height: 1.18;
+}
+.assist-page .communication-mode-nav a,
+.assist-page .assist-media-controls,
+.face-monitor-page .face-monitor-video,
+.face-monitor-page .face-monitor-card {
+    box-shadow: 0 5px 18px #173a4610;
+}
+.assist-page .communication-mode-nav a,
+.assist-page .assist-media-controls button,
+.face-monitor-page .face-monitor-controls button {
+    transition: border-color .18s ease, box-shadow .18s ease, background-color .18s ease;
+}
+.assist-page .communication-mode-nav a:hover,
+.assist-page .assist-media-controls button:not(:disabled):hover {
+    border-color: var(--theme-accent);
+    box-shadow: 0 3px 10px #173a4620;
+}
+.assist-page .assist-media-controls > div { margin: 10px 0; }
+.assist-page .assist-media-controls h2, .face-monitor-page .face-monitor-report-wrap h2 {
+    letter-spacing: -.025em;
+}
+.face-monitor-page .face-monitor-controls button:not(:disabled):hover {
+    box-shadow: 0 4px 14px #173a4630;
+}
+.face-monitor-page :focus-visible {
+    outline: 3px solid var(--theme-accent);
+    outline-offset: 3px;
+}
+.face-monitor-page .face-monitor-report-wrap { max-width: 1280px; margin: 20px auto 0; }
+.face-monitor-page .face-monitor-report-wrap h2 { margin-bottom: 10px; }
+
+.guardian-dashboard {
+    font-family: "Segoe UI", Arial, sans-serif;
+    background: radial-gradient(ellipse at 4% 10%, #dcefeb, transparent 45%), #f1f6f8;
+    color: #183242;
+}
+.guardian-dashboard .guardian-header { border-bottom: 1px solid #d1dfe5; }
+.guardian-dashboard .guardian-section {
+    border-color: #d1dfe5;
+    border-radius: 18px;
+    box-shadow: 0 6px 20px #173a4610;
+}
+.guardian-dashboard .guardian-welcome h1 { letter-spacing: -.04em; }
+.guardian-dashboard .guardian-header button { background: #126b70; }
+.guardian-dashboard .guardian-header button:hover { background: #0c5156; }
+.guardian-dashboard :focus-visible { outline: 3px solid #126b70; outline-offset: 3px; }
+
+@media (max-width: 600px) {
+    .portal-login .portal-layout { gap: 22px; }
+    .assist-page .assist-header, .face-monitor-page .face-monitor-header { gap: 10px; }
+    .guardian-dashboard .guardian-header { flex-wrap: wrap; gap: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .portal-login .care-illustration,
+    .portal-login .portal-role-options button,
+    .portal-login .portal-submit,
+    .portal-login .portal-patient-link a,
+    .portal-login .portal-field input,
+    .assist-page .communication-mode-nav a,
+    .assist-page .assist-media-controls button,
+    .face-monitor-page .face-monitor-controls button { transition: none; }
+}
+
+
+/* The nursing page background leaves the patient care panels unchanged. */
+.nurse-dashboard {
+    background-image:
+        radial-gradient(ellipse at 5% 0%, #4cb7aa20, transparent 42%),
+        radial-gradient(ellipse at 100% 35%, #6a9fc51a, transparent 40%);
+    background-attachment: fixed;
+}
+.nurse-dashboard[data-theme="dark"] {
+    background-image:
+        radial-gradient(ellipse at 5% 0%, #62c2b51a, transparent 42%),
+        radial-gradient(ellipse at 100% 35%, #719ec514, transparent 40%);
+}
+@media (max-width: 850px) {
+    .nurse-dashboard { background-attachment: scroll; }
+}

@@ -46,13 +46,11 @@
 .nurse-brand, .nurse-header-right { display: flex; align-items: center; gap: 12px; }
 .nurse-header-right { flex-wrap: wrap; }
 .nurse-logo {
-    display: grid;
-    place-items: center;
-    width: 43px;
-    height: 43px;
-    background: #116b70;
-    color: #fff;
-    border-radius: 12px;
+    display: block;
+    width: 48px;
+    height: 44px;
+    flex: 0 0 48px;
+    object-fit: contain;
 }
 .nurse-brand-text { display: grid; line-height: 1.25; }
 .nurse-brand-text strong { font-size: 22px; letter-spacing: -.05em; }

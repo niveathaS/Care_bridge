@@ -1,30 +1,61 @@
 .theme-switch {
     display: inline-flex;
     align-items: center;
-    gap: 3px;
-    padding: 3px;
-    border: 1px solid var(--theme-line, #c6d6de);
-    border-radius: 10px;
-    background: var(--theme-surface, #fff);
 }
-.theme-switch button,
-.assist-page .theme-switch button,
-.nurse-dashboard .theme-switch button {
-    border: 0;
-    border-radius: 7px;
-    background: transparent;
-    color: var(--theme-text, #294553);
-    font: inherit;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 7px 11px;
+
+.theme-switch .theme-switch-toggle,
+.assist-page .theme-switch .theme-switch-toggle,
+.face-monitor-page .theme-switch .theme-switch-toggle,
+.nurse-dashboard .nurse-header .theme-switch .theme-switch-toggle,
+.portal-login .theme-switch .theme-switch-toggle {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
     margin: 0;
+    padding: 0;
+    border: 1px solid #e9b727;
+    border-radius: 10px;
+    background: #fff6d8;
+    color: #e3a900;
+    box-shadow: 0 2px 5px rgb(28 42 54 / 14%);
     cursor: pointer;
+    transition: background-color .16s ease, border-color .16s ease, color .16s ease,
+        box-shadow .16s ease, transform .16s ease;
 }
-.theme-switch button[aria-pressed="true"],
-.assist-page .theme-switch button[aria-pressed="true"],
-.nurse-dashboard .theme-switch button[aria-pressed="true"] {
-    background: #116b70;
-    color: white;
+
+.theme-switch .theme-switch-toggle.is-dark,
+.assist-page .theme-switch .theme-switch-toggle.is-dark,
+.face-monitor-page .theme-switch .theme-switch-toggle.is-dark,
+.nurse-dashboard .nurse-header .theme-switch .theme-switch-toggle.is-dark,
+.portal-login .theme-switch .theme-switch-toggle.is-dark {
+    border-color: #83a5ff;
+    background: #e5edff;
+    color: #245cff;
 }
-.theme-switch button:focus-visible { outline: 3px solid #16858a; outline-offset: 2px; }
+
+.theme-switch .theme-switch-toggle:hover {
+    box-shadow: 0 3px 8px rgb(28 42 54 / 20%);
+    transform: translateY(-1px);
+}
+
+.theme-switch .theme-switch-toggle:focus-visible {
+    outline: 3px solid #16858a;
+    outline-offset: 3px;
+}
+
+.theme-switch-toggle svg {
+    display: block;
+    width: 21px;
+    height: 21px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.theme-switch-toggle.is-light svg circle {
+    fill: currentColor;
+}

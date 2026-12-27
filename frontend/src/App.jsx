@@ -7,6 +7,7 @@ import Login from "./pages/Login";
 import GuardianDashboard from "./pages/GuardianDashboard";
 import NurseDashboard from "./pages/NurseDashboard";
 import "./App.css";
+import "./pages/PortalPolish.css";
 
 function App() {
   const query = new URLSearchParams(window.location.search);
@@ -31,3 +32,6 @@ function App() {
 }
 
 export default App;
+
+
+
