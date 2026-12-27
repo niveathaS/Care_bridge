@@ -1,6 +1,9 @@
 export const emptyDwell = () => ({ zone: "", last: null, hitAt: null, elapsed: 0,
     fraction: 0, active: false, pending: "", pendingSince: null });
 
+export const REQUEST_DWELL_MS = 2500;
+export const CONFIRM_DWELL_MS = 1900;
+
 export function gazeZone(point, step) {
     if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isFinite)) return "";
     const [x, y] = point;
@@ -34,7 +37,7 @@ export function advanceDwell(previous, zone, frameTime) {
     }
     if (previous.zone !== zone) return { zone, last: frameTime, hitAt: frameTime,
         elapsed: 0, fraction: 0, active: true, pending: "", pendingSince: null };
-    const required = zone.startsWith("need") ? 2500 : 1900;
+    const required = zone.startsWith("need") ? REQUEST_DWELL_MS : CONFIRM_DWELL_MS;
     const elapsed = previous.elapsed + (previous.active && previous.last !== null
         ? Math.max(0, Math.min(250, frameTime - previous.last)) : 0);
     return { zone, last: frameTime, hitAt: frameTime, elapsed, fraction: Math.min(1, elapsed / required),

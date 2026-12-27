@@ -2,6 +2,7 @@
 import threading
 import time
 import json
+from collections import deque
 from pathlib import Path
 import cv2
 import numpy as np
@@ -12,6 +13,7 @@ from uuid import UUID
 from typing import Literal
 from contextlib import closing
 from care_workflow import connect
+import model_outputs
 from live_media import begin_session, end_session, publish_frame
 from gaze_stability import fit_gaze
 from gaze_tracking_v3 import Calibration, ExpressionMonitor, GazeFilter, Mapping, TRAIN_TARGETS, VALIDATION_TARGETS, measure
@@ -31,6 +33,7 @@ scan_model = None
 contact = 0
 active_session = None
 active_patient_id = None
+output_session_id = None
 last_processed = 0.0
 calibration = Calibration()
 guided_capture = None
@@ -100,10 +103,23 @@ def features(face):
     b = eye(range(473,478), [362,263,386,374])
     return np.array([(a[0]+b[0])/2,(a[1]+b[1])/2,1.0])
 
+
+def _direction(point):
+    if point is None:
+        return None
+    x, y = point
+    horizontal = "left" if x < .34 else "right" if x > .66 else "center"
+    vertical = "up" if y < .34 else "down" if y > .66 else "center"
+    return "center" if horizontal == vertical == "center" else f"{vertical}-{horizontal}"
+
 def loop(session_id):
     global capture, last_processed, guided_capture
+    global output_session_id
     camera = detector = None
     last_frame_at = 0.0
+    last_output_at = 0.0
+    gaze_changes = deque()
+    previous_gaze = None
     smoothing = GazeFilter()
     switch = SwitchFilter()
     try:
@@ -195,6 +211,35 @@ def loop(session_id):
                     state["point"] = smoothing.update(f @ coefficients)
                 else:
                     smoothing.reset()
+                point_snapshot = list(state["point"]) if state.get("point") is not None else None
+                quality_snapshot = state.get("quality", "Eye tracking unavailable")
+            if frame_time - last_output_at >= 1.0:
+                gaze_direction = _direction(point_snapshot)
+                if point_snapshot is not None:
+                    if previous_gaze is not None and np.linalg.norm(np.asarray(point_snapshot) - np.asarray(previous_gaze)) >= .08:
+                        gaze_changes.append(frame_time)
+                    previous_gaze = point_snapshot
+                while gaze_changes and frame_time - gaze_changes[0] > 60:
+                    gaze_changes.popleft()
+                openings = eye.opening.tolist() if eye is not None else [None, None]
+                try:
+                    model_outputs.record(output_session_id, "eye_behaviour", {
+                        "eye_detected": eye is not None,
+                        "left_eye_openness": openings[0],
+                        "right_eye_openness": openings[1],
+                        "gaze_direction": gaze_direction,
+                        "gaze_x": point_snapshot[0] if point_snapshot is not None else None,
+                        "gaze_y": point_snapshot[1] if point_snapshot is not None else None,
+                        "gaze_movement_frequency": len(gaze_changes),
+                        "tracking_confidence": None,
+                    }, patient_id=active_patient_id,
+                       data_quality=quality_snapshot,
+                       status="successful" if eye is not None and point_snapshot is not None else "unavailable",
+                       duration=max(0.0, frame_time - last_output_at) if last_output_at else 1.0)
+                except Exception as exc:
+                    with lock:
+                        state["output_store_error"] = str(exc)
+                last_output_at = frame_time
             time.sleep(.015)
     except Exception as exc:
         with lock:
@@ -203,6 +248,22 @@ def loop(session_id):
         if camera is not None: camera.release()
         if detector is not None: detector.close()
         end_session(session_id)
+        if output_session_id:
+            try:
+                if state.get("error"):
+                    model_outputs.record(output_session_id, "eye_behaviour", {
+                        "eye_detected": False, "left_eye_openness": None,
+                        "right_eye_openness": None, "gaze_direction": None,
+                        "gaze_x": None, "gaze_y": None,
+                        "gaze_movement_frequency": None, "tracking_confidence": None,
+                    }, patient_id=active_patient_id, data_quality=str(state["error"]),
+                       status="error", duration=0.0)
+                model_outputs.end_session(output_session_id,
+                                          status="error" if state.get("error") else "completed",
+                                          metadata={"calibration_passed": bool(calibration and calibration.passed)})
+            except Exception as exc:
+                with lock:
+                    state["output_store_error"] = str(exc)
         with lock:
             state.update(running=False, point=None, sampling=False)
             global active_session
@@ -220,6 +281,7 @@ class CameraStop(BaseModel):
 @router.post("/camera/start")
 def start(data: CameraStart):
     global worker, coefficients, capture, contact, scan_model, active_session, active_patient_id, calibration, guided_capture
+    global output_session_id
     with closing(connect()) as db:
         if not db.execute("SELECT 1 FROM patients WHERE id=?", (data.patient_id,)).fetchone():
             raise HTTPException(404, "Patient not found.")
@@ -228,7 +290,13 @@ def start(data: CameraStart):
             if active_session == str(data.session_id):
                 return {"started": True}
             raise HTTPException(409, "A camera session is already active.")
+        try:
+            new_output_session = model_outputs.start_session("eye_behaviour", data.patient_id,
+                                                             source_session_id=data.session_id)
+        except Exception as exc:
+            raise HTTPException(503, "Could not create the eye-monitor database session.") from exc
         begin_session(data.patient_id, data.session_id)
+        output_session_id = new_output_session
         active_session = str(data.session_id)
         active_patient_id = data.patient_id
         stop.clear()

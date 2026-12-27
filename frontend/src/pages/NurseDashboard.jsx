@@ -4,6 +4,7 @@ import PatientRequestFeed from "../components/PatientRequestFeed";
 import PatientCarePanels from "../components/PatientCarePanels";
 import NoiseAlertFeed from "../components/NoiseAlertFeed";
 import FaceMonitorAlertFeed from "../components/FaceMonitorAlertFeed";
+import BodyMonitorAlertFeed from "../components/BodyMonitorAlertFeed";
 import NurseAlertSound from "../components/NurseAlertSound";
 import ThemeSwitch from "../components/ThemeSwitch";
 import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
@@ -56,6 +57,7 @@ export default function NurseDashboard({ onLogout }) {
                     <NurseAlertSound />
                     <NoiseAlertFeed />
                     <FaceMonitorAlertFeed />
+                    <BodyMonitorAlertFeed />
                     <PatientRequestFeed patient={patient} onSelectPatient={selectPatient} view={view} onViewChange={setView} />
                     {patient ? <PatientCarePanels key={patient.id} patient={patient} /> :
                         <section id="patient-care-details" className="care-selection-prompt">
@@ -68,6 +70,7 @@ export default function NurseDashboard({ onLogout }) {
             <footer className="workspace-footer">
                 <span>CareBridge · Sample patient communication</span>
                 <a href={patient ? "?patient=1&patient_id=" + patient.id : "?patient=1"} target="_blank" rel="noreferrer">Open patient workspace ↗</a>
+                <a href={patient ? `?patient=1&mode=body&patient_id=${patient.id}` : "?patient=1&mode=body"} target="_blank" rel="noreferrer">Open breathing &amp; movement monitor ↗</a>
             </footer>
         </main>
     </div>;

@@ -109,13 +109,13 @@ export default function PatientAssist() {
         setMessage("Request selected. Look between the buttons briefly, then hold Confirm for 1.9 seconds.");
     }, [changeStep]);
 
-    const send = useCallback(async source => {
+    const send = useCallback(async () => {
         if (current.current.step !== "confirm") return;
         changeStep("waiting");
         try {
             await mediaApi("/care/requests", {
                 submission: current.current.submission, patient_id: patient,
-                need: needs[current.current.selection].id, source, confirmed: true,
+                need: needs[current.current.selection].id, source: "gaze", confirmed: true,
             });
             changeStep("sent");
             setMessage("Request sent to the nurse.");
@@ -213,7 +213,7 @@ export default function PatientAssist() {
                 setReport(result);
                 setMode(result.passed ? "tracking" : "preview");
                 setMessage(result.passed ? "Calibration passed. Gaze selection is on. Hold a request for 2.5 seconds, then Confirm for 1.9 seconds."
-                    : "Some checks failed. Gaze selection is paused. Retry calibration or use manual controls.");
+                    : "Calibration checks did not pass. Gaze requests are paused. Retry calibration before using gaze selection.");
             } catch (error) {
                 if (active) { setMode("calibration-error"); setMessage(error.message); }
             }
@@ -279,7 +279,7 @@ export default function PatientAssist() {
                 setProgress(dwell.fraction);
                 if (dwell.active && dwell.fraction >= 1) {
                     if (dwell.zone.startsWith("need") && current.current.step === "choose") choose(Number(dwell.zone.slice(4)));
-                    else if (dwell.zone === "confirm" && current.current.step === "confirm") await send("gaze");
+                    else if (dwell.zone === "confirm" && current.current.step === "confirm") await send();
                     else if (dwell.zone === "cancel" && current.current.step === "confirm") {
                         changeStep("choose"); setMessage("Cancelled. Choose a request.");
                     }
@@ -303,12 +303,6 @@ export default function PatientAssist() {
             document.removeEventListener("visibilitychange", visibilityChanged);
         };
     }, [session, mode, choose, send, changeStep, clearDwell]);
-
-    function manualChoose(index) {
-        if (mode === "calibrate" || step !== "choose") return;
-        choose(index);
-        setMessage("Request selected. Press Confirm to send or Cancel to choose again.");
-    }
 
     function retryCalibration() {
         setReport(null);
@@ -423,14 +417,14 @@ export default function PatientAssist() {
                 className={"need-zone need-" + need.category + (zone === "need" + index ? " gaze-active" : "")}
                 style={{ left: ((index % 3 + .04) / 3 * 100) + "%", top: ((Math.floor(index / 3) + .05) / 2 * 100) + "%",
                     "--gaze-progress": (zone === "need" + index ? progress * 100 : 0) + "%" }}
-                disabled={calibrating} onClick={() => manualChoose(index)}>
+                disabled={calibrating} aria-label={need.label + ". Hold gaze for 2.5 seconds to select."}>
                 <NeedIllustration name={need.id} /><span>{need.label}</span>
             </button>)}
             {step === "confirm" && <div className="board-confirmation">
                 <h2>Confirm request</h2><p>{needs[selection].label}</p>
                 <button type="button" className={"board-confirm" + (zone === "confirm" ? " dwell-active" : "")}
                     style={{ "--gaze-progress": (zone === "confirm" ? progress * 100 : 0) + "%" }}
-                    onClick={() => send("manual")}>
+                    aria-label="Confirm this request by holding gaze for 1.9 seconds">
                     <svg className="confirmation-symbol" viewBox="0 0 48 48" aria-hidden="true">
                         <circle cx="24" cy="24" r="21" />
                         <path d="m14 24 7 7 14-15" />
