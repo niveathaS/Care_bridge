@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import "./PatientAssist.css";
 import "./PortalIllustrations.css";
 import { communicationNeeds as needs } from "../components/communicationNeeds";
-import NeedIllustration from "../components/NeedIllustration";
+import CommunicationModeNav from "../components/CommunicationModeNav";
+import { requestVisuals } from "../components/requestVisuals";
 import ThemeSwitch from "../components/ThemeSwitch";
 import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
 import { mediaApi, usePatientMicrophone } from "../components/liveMedia";
@@ -353,10 +354,7 @@ export default function PatientAssist() {
             <div><span className="assist-eyebrow">CareBridge - Patient workspace</span><h1>Patient communication</h1></div>
             <div className="assist-header-actions"><ThemeSwitch theme={theme} onChange={setTheme} /><a href="/">Return to portal</a></div>
         </header>
-        <nav className="communication-mode-nav" aria-label="Patient communication tools">
-            <a className="communication-mode-active" href="?patient=1"><strong>Eye communication</strong><span>Gaze selection and request confirmation</span></a>
-            <a href={"?patient=1&mode=face&patient_id=" + patient}><strong>Facial movement monitor</strong><span>Live facial score, alerts and session report</span></a>
-        </nav>
+        <CommunicationModeNav patientId={patient} />
         <p className="assist-intro">Select a request, then confirm it. Keep the hospital nurse-call system available.</p>
         <label>Patient <select value={patient} disabled={Boolean(session) || step !== "choose"}
             onChange={event => setPatient(Number(event.target.value))}>
@@ -414,11 +412,11 @@ export default function PatientAssist() {
         </aside>}
         <div ref={boardRef} className={"assist-board" + (fullScreenTracker ? " gaze-screen" : "")} aria-label="Six patient requests">
             {step === "choose" && needs.map((need, index) => <button type="button" key={need.id}
-                className={"need-zone need-" + need.category + (zone === "need" + index ? " gaze-active" : "")}
+                data-need={need.id} className={"need-zone need-" + need.category + (zone === "need" + index ? " gaze-active" : "")}
                 style={{ left: ((index % 3 + .04) / 3 * 100) + "%", top: ((Math.floor(index / 3) + .05) / 2 * 100) + "%",
                     "--gaze-progress": (zone === "need" + index ? progress * 100 : 0) + "%" }}
                 disabled={calibrating} aria-label={need.label + ". Hold gaze for 2.5 seconds to select."}>
-                <NeedIllustration name={need.id} /><span>{need.label}</span>
+                <img className="need-photo" src={requestVisuals[need.id].image} alt="" /><span className="need-label">{requestVisuals[need.id].label}</span>
             </button>)}
             {step === "confirm" && <div className="board-confirmation">
                 <h2>Confirm request</h2><p>{needs[selection].label}</p>

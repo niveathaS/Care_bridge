@@ -34,3 +34,15 @@
 .face-monitor-report { white-space: pre-wrap; overflow-wrap: anywhere; margin: 0; padding: 14px; border: 1px solid var(--theme-line); border-radius: 10px; background: var(--theme-bg); color: var(--theme-text); font: 12px/1.55 ui-monospace, Consolas, monospace; }
 .face-monitor-saved-files { overflow-wrap: anywhere; color: var(--theme-muted); font-size: 12px; line-height: 1.6; }
 @media (max-width: 760px) { .face-monitor-layout { grid-template-columns: 1fr; } .face-monitor-video img, .face-monitor-empty { min-height: 190px; } }
+.face-monitor-column { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+
+.monitor-heading-line { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.face-monitor-page .monitor-back {
+    display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px;
+    border: 1px solid var(--theme-line); border-radius: 9px; background: var(--theme-surface);
+    color: var(--theme-accent); text-decoration: none;
+}
+.face-monitor-page .monitor-back:hover, .face-monitor-page .monitor-back:focus-visible {
+    border-color: var(--theme-accent);
+}
+.monitor-back span { font-size: 19px; line-height: 1; }

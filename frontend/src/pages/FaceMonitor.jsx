@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { mediaApi } from "../components/liveMedia";
 import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
 import ThemeSwitch from "../components/ThemeSwitch";
+import MonitorHeading from "../components/MonitorHeading";
+import SoundMonitor from "../components/SoundMonitor";
 import "./FaceMonitor.css";
 
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -112,10 +114,11 @@ export default function FaceMonitor() {
 
     const face = status?.face;
     return <main className="face-monitor-page" data-theme={theme}>
-        <header className="face-monitor-header"><div><small>CareBridge · Patient communication</small><h1>Bedside face monitor</h1><p>Command Prompt face model in the localhost patient workspace</p></div><nav><a href={`?patient=1&mode=body${patient ? `&patient_id=${patient}` : ""}`}>Breathing &amp; movement</a><a href="?patient=1">Eye communication</a><ThemeSwitch theme={theme} onChange={setTheme}/><a href="/">Return to portal</a></nav></header>
+        <header className="face-monitor-header"><MonitorHeading patientId={patient} title="Bedside face monitor" description="Command Prompt face model in the localhost patient workspace" /><nav><ThemeSwitch theme={theme} onChange={setTheme}/></nav></header>
         <section className="face-monitor-warning"><strong>Prototype observation tool</strong><span>Face scores and alerts are unvalidated observations. They do not diagnose pain or replace bedside checks or the hospital call system.</span></section>
         <section className="face-monitor-layout">
-            <div className="face-monitor-video"><div className="face-monitor-video-title"><strong>Live face tracker</strong><span className={running ? "live" : ""}>{running ? "Camera active" : "Camera off"}</span></div>{running ? <img src="/care/face-monitor/video" alt="Live face monitor with facial landmarks and score overlay"/> : <div className="face-monitor-empty">Start the face monitor to open the laptop camera.</div>}<p>The live panel displays the same face score, face description, movement list and feeling bars as the tested face monitor.</p></div>
+            <div className="face-monitor-column"><div className="face-monitor-video"><div className="face-monitor-video-title"><strong>Live face tracker</strong><span className={running ? "live" : ""}>{running ? "Camera active" : "Camera off"}</span></div>{running ? <img src="/care/face-monitor/video" alt="Live face monitor with facial landmarks and score overlay"/> : <div className="face-monitor-empty">Start the face monitor to open the laptop camera.</div>}<p>The live panel displays the same face score, face description, movement list and feeling bars as the tested face monitor.</p></div>
+            <SoundMonitor running={running} patientCode={patientCode} patientId={Number(patient) || null}/></div>
             <aside className="face-monitor-card"><label>Patient record<select value={patient} disabled={running} onChange={event => setPatient(event.target.value)}><option value="">Use a test code</option>{patients.map(row => <option value={row.id} key={row.id}>{row.name} · Room {row.room}</option>)}</select></label>
                 {!patient && <label>Test or bed code<input value={patientCode} disabled={running} onChange={event => setPatientCode(event.target.value)} maxLength={32}/></label>}
                 <div className="face-monitor-score"><small>FACE SCORE</small><strong>{face ? `${face.face_score} / 2` : "—"}</strong><span>{face ? `${face.feeling} · ${face.state}` : "Waiting for relaxed baseline"}</span>{face?.movements?.length > 0 && <p>{face.movements.join(", ")}</p>}</div>

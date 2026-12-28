@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { mediaApi } from "./liveMedia";
 import "./NoiseAlertFeed.css";
 
-export default function NoiseAlertFeed() {
+export default function NoiseAlertFeed({ patientId = null }) {
     const [alerts, setAlerts] = useState([]);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(null);
@@ -27,16 +27,18 @@ export default function NoiseAlertFeed() {
         finally { setBusy(null); }
     }
 
+    const visibleAlerts = patientId == null ? alerts : alerts.filter(item => item.patient_id === patientId);
+
     return <section className="noise-alert-feed" aria-label="Microphone level alerts">
         <div className="noise-alert-heading">
             <div><span className="workspace-eyebrow">Audio monitoring</span><h2>Microphone level alerts</h2></div>
-            <span>{alerts.filter(item => !item.acknowledged).length} unacknowledged</span>
+            <span>{visibleAlerts.filter(item => !item.acknowledged).length} unacknowledged</span>
         </div>
         <p>Digital microphone levels can include room noise. Check the patient and surroundings as appropriate.</p>
         {error && <p role="alert">{error}</p>}
-        {!error && alerts.length === 0 && <p>No microphone level alerts recorded.</p>}
+        {!error && visibleAlerts.length === 0 && <p>No microphone level alerts recorded.</p>}
         <div className="noise-alert-list" aria-live="polite">
-            {alerts.map(item => <article key={item.id} className={"noise-alert-item" + (!item.acknowledged ? " pending" : "")}>
+            {visibleAlerts.map(item => <article key={item.id} className={"noise-alert-item" + (!item.acknowledged ? " pending" : "")}>
                 <strong>{item.name} - Room {item.room}</strong>
                 <span>Elevated microphone level - {item.level} dBFS (threshold {item.threshold} dBFS for {item.duration}s).</span>
                 <small>{new Date(item.created).toLocaleString()} - {item.acknowledged ? "Acknowledged" : "Review requested"}</small>

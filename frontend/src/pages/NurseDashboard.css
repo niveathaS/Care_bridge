@@ -190,3 +190,6 @@
 .care-selection-prompt p { margin: 4px 0 0; color: var(--ws-muted); font-size: 14px; }
 
 .selected-care-link { display: inline-block; margin-bottom: 10px; color: var(--ws-accent); font-size: 14px; font-weight: 600; }
+
+.nurse-patient-page { width: 100%; max-width: 1120px; }
+.nurse-back { margin-bottom: 16px; }

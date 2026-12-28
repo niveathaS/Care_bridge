@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { mediaApi } from "./liveMedia";
 import "./FaceMonitorAlertFeed.css";
 
-export default function FaceMonitorAlertFeed() {
+export default function FaceMonitorAlertFeed({ patientId = null }) {
     const [alerts, setAlerts] = useState([]);
     const [error, setError] = useState("");
     const [busy, setBusy] = useState(null);
@@ -35,7 +35,8 @@ export default function FaceMonitorAlertFeed() {
         }
     }
 
-    const pending = alerts.filter(item => !item.acknowledged).length;
+    const visibleAlerts = patientId == null ? alerts : alerts.filter(item => item.patient_id === patientId);
+    const pending = visibleAlerts.filter(item => !item.acknowledged).length;
     return <section className="face-alert-feed" aria-label="Face monitor alerts">
         <div className="face-alert-heading">
             <div><span className="workspace-eyebrow">Patient observations</span><h2>Face monitor alerts</h2></div>
@@ -43,9 +44,9 @@ export default function FaceMonitorAlertFeed() {
         </div>
         <p>These camera observations are unvalidated. Check the patient directly and follow hospital procedures.</p>
         {error && <p role="alert">{error}</p>}
-        {!error && alerts.length === 0 && <p>No face monitor alerts recorded.</p>}
+        {!error && visibleAlerts.length === 0 && <p>No face monitor alerts recorded.</p>}
         <div className="face-alert-list" aria-live="polite">
-            {alerts.map(item => <article key={item.id}
+            {visibleAlerts.map(item => <article key={item.id}
                 className={"face-alert-item " + (item.acknowledged ? "acknowledged" : "pending") +
                     (item.level === "CHECK NOW" ? " urgent" : "")}>
                 <div className="face-alert-item-top">

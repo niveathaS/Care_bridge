@@ -62,3 +62,6 @@ app.include_router(body_monitor_router)
 
 from model_outputs import router as model_outputs_router
 app.include_router(model_outputs_router)
+
+from sound_monitor import router as sound_monitor_router
+app.include_router(sound_monitor_router)
