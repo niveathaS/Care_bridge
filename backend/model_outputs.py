@@ -175,7 +175,7 @@ HOSPITAL_FEATURES = {
     "eye_behaviour": (
         "eye_detected", "gaze_direction", "gaze_x", "gaze_y", "tracking_confidence",
     ),
-    "voice_audio": ("audio_available", "sound_intensity", "audio_quality"),
+    "voice_audio": ("audio_available", "sound_type", "sound_intensity", "audio_quality"),
     "body_movement_breathing": (
         "body_detected", "movement_score", "movement_frequency", "movement_label",
         "breathing_status", "breathing_movement_score", "estimated_breathing_rate",

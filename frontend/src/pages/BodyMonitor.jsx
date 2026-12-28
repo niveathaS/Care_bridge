@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { mediaApi } from "../components/liveMedia";
 import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
 import ThemeSwitch from "../components/ThemeSwitch";
+import MonitorHeading from "../components/MonitorHeading";
 import "./BodyMonitor.css";
 
 export default function BodyMonitor() {
@@ -60,7 +61,7 @@ export default function BodyMonitor() {
     }
 
     return <main className="face-monitor-page body-monitor-page" data-theme={theme}>
-        <header className="face-monitor-header"><div><small>CareBridge · Patient communication</small><h1>Breathing &amp; movement monitor</h1><p>Separate observation section · one camera session at a time</p></div><nav><a href="?patient=1&mode=face">Face monitor</a><ThemeSwitch theme={theme} onChange={setTheme}/><a href="/">Return to portal</a></nav></header>
+        <header className="face-monitor-header"><MonitorHeading patientId={patient} title="Breathing &amp; Movement monitor" description="Separate observation section · one camera session at a time" /><nav><ThemeSwitch theme={theme} onChange={setTheme}/></nav></header>
         <section className="face-monitor-warning"><strong>Prototype observation tool</strong><span>Camera estimates are not a breathing or sleep diagnosis, and cannot detect airflow reliably. Keep the hospital call system and bedside checks available.</span></section>
         <section className="face-monitor-layout">
             <div className="face-monitor-video"><div className="face-monitor-video-title"><strong>Body camera</strong><span className={running ? "live" : ""}>{running ? "Camera session active" : "Camera off"}</span></div>

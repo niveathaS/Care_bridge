@@ -51,7 +51,7 @@
 .calibration-ready p { flex: 1 1 320px; margin: 0; color: var(--theme-muted); }
 .calibration-ready button { background: var(--theme-accent); color: #fff; border-color: var(--theme-accent); font-weight: 700; }
 .assist-board {
-    position: relative; width: 100%; max-width: min(960px, calc(65vh * 4 / 3)); aspect-ratio: 4 / 3;
+    position: relative; width: 100%; max-width: min(1050px, 105.6vh); aspect-ratio: 22 / 15;
     margin: 16px auto; border: 1px solid var(--theme-line); border-radius: 16px; background: var(--theme-surface);
 }
 .assist-board .need-zone {
@@ -140,3 +140,43 @@
 }
 .tracker-face-status img { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); border-radius: 7px; background: #111; }
 .tracker-face-status span { color: var(--theme-muted); line-height: 1.35; }
+
+/* Square images and labels within the communication targets. */
+.communication-mode-nav { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.communication-mode-nav a { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.communication-mode-nav a > img, .communication-mode-symbol {
+    width: 62px; height: 52px; flex: 0 0 62px; border-radius: 8px; object-fit: cover;
+}
+.communication-mode-nav a > img[src*="patient-face"] { object-position: 68% center; }
+.communication-mode-nav a > span:not(.communication-mode-symbol) { display: grid; gap: 4px; min-width: 0; }
+.communication-mode-nav small { color: var(--theme-muted); font-size: 13px; }
+.communication-mode-symbol {
+    display: grid; place-items: center; color: var(--theme-accent);
+    background: color-mix(in srgb, var(--theme-accent) 15%, var(--theme-surface));
+}
+.communication-mode-symbol svg { width: 38px; height: 38px; }
+.assist-board .need-zone,
+.assist-board .need-zone[data-need] {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 9px; overflow: hidden; padding: 8px 8px 15px;
+    background: transparent; color: var(--theme-text); border-color: var(--theme-line);
+    box-shadow: none;
+}
+.assist-board .need-zone .need-photo,
+.assist-board .need-zone[data-need] .need-photo {
+    display: block; height: 72%; width: auto; max-width: 92%; aspect-ratio: 1;
+    object-fit: contain; object-position: center; background: transparent;
+    border-radius: 4px; flex: 0 1 auto;
+}
+.assist-board .need-label { line-height: 1.15; text-align: center; }
+.assist-page .need-zone[data-need="water"] .need-label { color: #fff; text-shadow: 0 1px 3px #263b48, 0 0 2px #263b48; }
+.assist-page[data-theme="dark"] .need-zone[data-need="help"] { color: #ff91ab; }
+
+.assist-page:not([data-theme="dark"]) .need-zone[data-need="help"] { color: #b10a38; }
+.assist-board.gaze-screen .need-zone { padding: 1vw 1vw 1.8vw; gap: 1vw; }
+@media (max-width: 760px) {
+    .communication-mode-nav { grid-template-columns: 1fr; }
+    .assist-board .need-zone, .assist-board .need-zone[data-need] {
+        gap: 4px; padding: 5px 5px 10px; border-radius: 12px;
+    }
+}

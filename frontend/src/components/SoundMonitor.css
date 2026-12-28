@@ -1,0 +1,27 @@
+.sound-monitor { border: 1px solid var(--theme-line); border-radius: 16px; background: var(--theme-surface); padding: 16px; min-width: 0; }
+.sound-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.sound-heading span { color: var(--theme-muted); font-size: 13px; }
+.sound-heading .live::before { content: ""; display: inline-block; width: 8px; height: 8px; background: #27845c; border-radius: 50%; margin-right: 7px; }
+.sound-meter { height: 8px; border-radius: 4px; background: var(--theme-bg); overflow: hidden; }
+.sound-meter span { display: block; height: 100%; background: var(--theme-accent); transition: width .2s; }
+.sound-monitor p { color: var(--theme-muted); font-size: 13px; line-height: 1.5; margin: 10px 0 0; }
+.sound-monitor p.sound-now { color: var(--theme-text); font-weight: 650; }
+.sound-monitor p.sound-alert { color: #fff; padding: 10px 12px; border-radius: 10px; font-size: 14px; }
+.sound-alert.urgent { background: #b42318; }
+.sound-alert.soon { background: #a15c07; }
+.sound-events { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.sound-events li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; border-top: 1px solid var(--theme-line); padding-top: 6px; }
+.sound-events time { color: var(--theme-muted); }
+.sound-events em { font-style: normal; font-weight: 700; color: #b42318; }
+.sound-events audio { height: 30px; max-width: 100%; }
+.sound-consent { display: flex; gap: 8px; align-items: flex-start; margin-top: 12px; font-size: 13px; }
+.sound-monitor p.sound-error { color: #b42318; font-weight: 650; }
+.sound-summary { white-space: pre-wrap; font-size: 12px; margin: 12px 0 0; }
+
+.sound-overview { margin-top: 14px; padding: 12px; border: 1px solid var(--theme-line); border-radius: 10px; }
+.sound-overview summary { cursor: pointer; font-weight: 650; }
+.sound-overview dl { margin: 8px 0 0; display: grid; gap: 4px; }
+.sound-overview dl div { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--theme-line); padding: 4px 0; font-size: 13px; }
+.sound-overview dd { margin: 0; font-weight: 700; }
+
+.sound-overview dt small { display: block; color: var(--theme-muted); font-size: 11px; }

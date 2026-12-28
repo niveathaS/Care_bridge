@@ -60,11 +60,13 @@ export default function PatientRequestFeed({ patient, onSelectPatient, view, onV
         };
     }, [refresh]);
 
+    const scopedRows = useMemo(() => patient ? rows.filter(row => row.patient_id === patient.id) : rows, [rows, patient]);
+
     const counts = useMemo(() => ({
-        emergency: rows.filter(r => r.need === "help" && r.status === "pending").length,
-        pending: rows.filter(r => r.status === "pending").length,
-        acknowledged: rows.filter(r => r.status === "acknowledged").length,
-    }), [rows]);
+        emergency: scopedRows.filter(r => r.need === "help" && r.status === "pending").length,
+        pending: scopedRows.filter(r => r.status === "pending").length,
+        acknowledged: scopedRows.filter(r => r.status === "acknowledged").length,
+    }), [scopedRows]);
     const visible = useMemo(() => rows.filter(row => {
         if (patient && row.patient_id !== patient.id) return false;
         if (view === "all") return true;
@@ -76,7 +78,7 @@ export default function PatientRequestFeed({ patient, onSelectPatient, view, onV
         return rank(a) - rank(b) || new Date(a.created) - new Date(b.created);
     }), [rows, patient, view]);
 
-    const hiddenEmergencies = rows.filter(row => row.need === "help" && row.status === "pending" &&
+    const hiddenEmergencies = scopedRows.filter(row => row.need === "help" && row.status === "pending" &&
         !visible.some(item => item.id === row.id)).length;
 
     function chooseView(next) {
@@ -85,7 +87,7 @@ export default function PatientRequestFeed({ patient, onSelectPatient, view, onV
     }
 
     function showGlobal(next) {
-        onSelectPatient(null);
+        if (!patient) onSelectPatient(null);
         chooseView(next);
     }
 
@@ -133,13 +135,13 @@ export default function PatientRequestFeed({ patient, onSelectPatient, view, onV
     }
 
     return <section id="request-queue" className="request-workspace" aria-label="Patient request workspace">
-        <div className="queue-summary" aria-label="All patient request totals">
+        <div className="queue-summary" aria-label={patient ? "Selected patient request totals" : "All patient request totals"}>
             {[["emergency", "Pending emergencies", counts.emergency], ["pending", "Pending requests", counts.pending],
                 ["acknowledged", "Acknowledged", counts.acknowledged]].map(([key, label, count]) =>
                 <button type="button" key={key} className={"summary-tile summary-" + key}
                     onClick={() => showGlobal(key)} disabled={!loaded}>
                     <span>{label}</span><strong>{loaded ? count : "—"}</strong>
-                    <small>{connectionError ? "Last known" : "All patients"}</small>
+                    <small>{connectionError ? "Last known" : patient ? patient.name : "All patients"}</small>
                 </button>
             )}
         </div>
@@ -168,7 +170,7 @@ export default function PatientRequestFeed({ patient, onSelectPatient, view, onV
             </div>
             {!loaded && !connectionError && <p className="queue-empty">Loading requests…</p>}
             {loaded && !visible.length && !connectionError &&
-                <div className="queue-empty"><strong>No matching requests</strong><p>Try another status or patient.</p></div>}
+                <div className="queue-empty"><strong>No matching requests</strong><p>Try another status.</p></div>}
             <div className="queue-list">
                 {visible.map(row => <article key={row.id} className={"queue-card queue-" + (needById[row.need]?.category || "basic")}>
                     <div className="queue-card-top">
