@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { mediaApi } from "../components/liveMedia";
+import { apiFetch } from "../components/api";
 import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
 import ThemeSwitch from "../components/ThemeSwitch";
 import MonitorHeading from "../components/MonitorHeading";
@@ -11,6 +12,8 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 export default function FaceMonitor() {
     const [theme, setTheme] = useWorkspaceTheme();
     const [patients, setPatients] = useState([]);
+    const [directoryError, setDirectoryError] = useState(false);
+    const [directoryAttempt, setDirectoryAttempt] = useState(0);
     const [patient, setPatient] = useState(() => {
         const id = Number(new URLSearchParams(window.location.search).get("patient_id"));
         return Number.isInteger(id) && id > 0 ? String(id) : "";
@@ -25,12 +28,15 @@ export default function FaceMonitor() {
     const active = useRef(false);
 
     useEffect(() => {
-        mediaApi("/care/patients").then(rows => setPatients(rows)).catch(() => {});
+        let live = true;
+        mediaApi("/care/patients").then(rows => { if (live) { setPatients(rows); setDirectoryError(false); } })
+            .catch(() => { if (live) setDirectoryError(true); });
         return () => {
-            if (active.current) fetch("/care/face-monitor/stop", { method: "POST", keepalive: true,
+            live = false;
+            if (active.current) apiFetch("/care/face-monitor/stop", { method: "POST", keepalive: true,
                 headers: { "Content-Type": "application/json" }, body: "{}" }).catch(() => {});
         };
-    }, []);
+    }, [directoryAttempt]);
 
     useEffect(() => {
         if (!running) return undefined;
@@ -119,6 +125,7 @@ export default function FaceMonitor() {
             <div className="face-monitor-column"><div className="face-monitor-video"><div className="face-monitor-video-title"><strong>Live face tracker</strong><span className={running ? "live" : ""}>{running ? "Camera active" : "Camera off"}</span></div>{running ? <img src="/care/face-monitor/video" alt="Live face monitor with facial landmarks and score overlay"/> : <div className="face-monitor-empty">Start the face monitor to open the laptop camera.</div>}<p>The live panel displays the same face score, face description, movement list and feeling bars as the tested face monitor.</p></div>
             <SoundMonitor running={running} patientCode={patientCode} patientId={Number(patient) || null}/></div>
             <aside className="face-monitor-card"><label>Patient record<select value={patient} disabled={running} onChange={event => setPatient(event.target.value)}><option value="">Use a test code</option>{patients.map(row => <option value={row.id} key={row.id}>{row.name} · Room {row.room}</option>)}</select></label>
+                {directoryError && <p role="alert">Patient directory unavailable. <button type="button" disabled={running} onClick={() => setDirectoryAttempt(n => n + 1)}>Retry</button></p>}
                 {!patient && <label>Test or bed code<input value={patientCode} disabled={running} onChange={event => setPatientCode(event.target.value)} maxLength={32}/></label>}
                 <div className="face-monitor-score"><small>FACE SCORE</small><strong>{face ? `${face.face_score} / 2` : "—"}</strong><span>{face ? `${face.feeling} · ${face.state}` : "Waiting for relaxed baseline"}</span>{face?.movements?.length > 0 && <p>{face.movements.join(", ")}</p>}</div>
                 {status?.baseline_warning && <div className="face-monitor-baseline-warning"><strong>Baseline review</strong><p>This face may not have been relaxed.</p><button disabled={busy} onClick={() => recordBaseline("accept")}>Use this baseline</button></div>}

@@ -193,3 +193,14 @@
 
 .nurse-patient-page { width: 100%; max-width: 1120px; }
 .nurse-back { margin-bottom: 16px; }
+/* Workspace layout */
+.nurse-dashboard .nurse-main { max-width: 1460px; }
+.nurse-dashboard .nurse-header { box-shadow: 0 1px 6px #132e3b0a; }
+.nurse-dashboard .workspace-title { margin-bottom: 12px; }
+.nurse-dashboard .workspace-notice { margin: 14px 0 20px; }
+.nurse-dashboard .workspace-button { min-height: 38px; }
+.nurse-dashboard .ops-stack > .patient-care-panels { margin: 0; }
+.nurse-dashboard .workspace-footer { padding-top: 16px; border-top: 1px solid var(--ws-line); }
+@media (pointer: coarse) {
+    .nurse-dashboard button, .nurse-dashboard select, .nurse-dashboard input { min-height: 44px; }
+}

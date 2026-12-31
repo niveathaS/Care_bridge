@@ -1,0 +1,75 @@
+.ops-stack, .nurse-queue-workspace { display: grid; gap: 18px; min-width: 0; }
+.ops-panel { min-width: 0; padding: clamp(16px, 2vw, 26px); border: 1px solid var(--ws-line); border-radius: 16px; background: var(--ws-surface); box-shadow: 0 2px 8px #172d3d0b; }
+.ops-panel h2 { margin: 3px 0 8px; font-size: clamp(21px, 2vw, 27px); line-height: 1.2; letter-spacing: -.035em; }
+.ops-panel h3 { margin: 20px 0 9px; font-size: 17px; }
+.ops-panel p { margin: 7px 0; color: var(--ws-muted); font-size: 14px; }
+.ops-panel small { color: var(--ws-muted); font-size: 12px; }
+.ops-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.ops-pill { display: inline-flex; align-items: center; padding: 5px 10px; border: 1px solid var(--ws-line); border-radius: 20px; background: var(--ws-soft); color: var(--ws-muted); font-size: 12px; font-weight: 600; }
+.ops-metrics, .ops-status-grid, .ops-columns, .ops-directory-list { display: grid; gap: 10px; }
+.ops-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 14px 0 6px; }
+.ops-overview .ops-metrics { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.ops-metric, .ops-status-card { min-width: 0; display: grid; align-content: start; gap: 4px; padding: 13px; border: 1px solid var(--ws-line); border-radius: 11px; background: var(--ws-soft); }
+.ops-metric span, .ops-status-card strong { font-size: 13px; font-weight: 650; }
+.ops-metric strong { font-size: clamp(22px, 2.3vw, 32px); line-height: 1.25; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.ops-metric.metric-emergency { border-color: #c91b39; border-top-width: 4px; }
+.ops-status-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 12px; }
+.ops-status-card span { font-size: 13px; color: var(--ws-muted); }
+.ops-status-card .ops-online { color: var(--ws-accent); font-weight: 700; }
+.ops-columns { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 18px; }
+.ops-panel form, .ops-panel label { display: grid; gap: 7px; }
+.ops-panel form { margin: 12px 0; gap: 12px; justify-items: start; }
+.ops-panel label { width: 100%; font-size: 14px; font-weight: 600; }
+.ops-panel input, .ops-panel select, .ops-panel textarea, .queue-filters input, .queue-filters select {
+    min-width: 0; width: 100%; min-height: 42px; padding: 9px 11px; border: 1px solid var(--ws-line);
+    border-radius: 9px; background: var(--ws-soft); color: var(--ws-ink); font: inherit;
+}
+.ops-panel textarea { min-height: 100px; resize: vertical; }
+.ops-panel summary { cursor: pointer; font-weight: 600; color: var(--ws-accent); padding: 8px 0; }
+.ops-timeline { display: grid; gap: 8px; list-style: none; padding: 0; margin: 10px 0; }
+.ops-timeline li { border-left: 3px solid var(--ws-accent); border-radius: 4px; padding: 8px 12px; background: var(--ws-soft); overflow-wrap: anywhere; }
+.ops-timeline small { display: block; }
+.ops-panel .ops-error, .ops-error { color: #b51b36; }
+.nurse-dashboard[data-theme="dark"] .ops-error { color: #ff9bad; }
+.ops-success { color: var(--ws-accent) !important; font-weight: 600; }
+.ops-chart { display: grid; gap: 7px; max-width: 740px; }
+.ops-chart-row { display: grid; grid-template-columns: minmax(115px, 155px) minmax(0, 1fr) 35px; gap: 10px; align-items: center; font-size: 13px; }
+.ops-chart-row strong { text-align: right; font-variant-numeric: tabular-nums; }
+.ops-bar-track { height: 12px; background: var(--ws-soft); border: 1px solid var(--ws-line); border-radius: 9px; overflow: hidden; }
+.ops-bar { height: 100%; background: var(--ws-accent); border-radius: 9px; }
+.ops-source-list { display: flex; flex-wrap: wrap; gap: 7px; }
+.ops-directory { position: static; padding: clamp(16px, 2vw, 26px); }
+.ops-directory .directory-search { max-width: 400px; }
+.ops-directory-list { grid-template-columns: minmax(0, 1fr); }
+.ops-directory-list .directory-item { background: var(--ws-soft); border-color: var(--ws-line); padding: 12px; }
+.ops-directory-list .directory-item:hover { border-color: var(--ws-accent); }
+@media (max-width: 1150px) {
+    .ops-overview .ops-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 850px) {
+    .ops-metrics, .ops-overview .ops-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .ops-columns, .ops-status-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+    .ops-directory-list { grid-template-columns: 1fr; }
+    .ops-chart-row { grid-template-columns: 105px minmax(0, 1fr) 26px; gap: 6px; font-size: 11px; }
+}
+
+.nurse-workspace-grid { grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); align-items: start; }
+.nurse-workspace-grid > .patient-directory { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; }
+@media (max-width: 850px) {
+    .nurse-workspace-grid { grid-template-columns: 1fr; }
+    .nurse-workspace-grid > .patient-directory { position: static; max-height: none; }
+}
+
+.ops-directory-list { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.ops-directory-list .directory-item { width: 100%; min-width: 0; overflow: hidden; }
+.ops-directory-list .directory-item > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.ops-directory-list .directory-item strong { overflow-wrap: anywhere; }
+
+.daily-report { container-type: inline-size; }
+.daily-report .ops-metrics { grid-template-columns: repeat(7, minmax(110px, 1fr)); gap: 10px; overflow-x: auto; }
+.daily-report .ops-metric { min-height: 96px; overflow-wrap: anywhere; }
+.daily-report .ops-metric strong { font-size: clamp(18px, 2.1cqw, 30px); }
+.daily-report .ops-metric:first-child { border-top: 3px solid var(--ws-accent); }
+.daily-report .ops-metric:nth-child(2) { border-top: 3px solid #c91b39; }

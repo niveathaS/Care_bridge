@@ -8,6 +8,8 @@ import "./BodyMonitor.css";
 export default function BodyMonitor() {
     const [theme, setTheme] = useWorkspaceTheme();
     const [patients, setPatients] = useState([]);
+    const [directoryError, setDirectoryError] = useState(false);
+    const [directoryAttempt, setDirectoryAttempt] = useState(0);
     const [patient, setPatient] = useState(new URLSearchParams(location.search).get("patient_id") || "");
     const [code, setCode] = useState("BED-12");
     const [running, setRunning] = useState(false);
@@ -16,7 +18,12 @@ export default function BodyMonitor() {
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState("Choose a patient or test code, then start the separate body monitor.");
 
-    useEffect(() => { mediaApi("/care/patients").then(setPatients).catch(() => {}); }, []);
+    useEffect(() => {
+        let live = true;
+        mediaApi("/care/patients").then(rows => { if (live) { setPatients(rows); setDirectoryError(false); } })
+            .catch(() => { if (live) setDirectoryError(true); });
+        return () => { live = false; };
+    }, [directoryAttempt]);
     useEffect(() => {
         if (!running) return undefined;
         let live = true;
@@ -69,6 +76,7 @@ export default function BodyMonitor() {
             </div>
             <aside className="face-monitor-card">
                 <label>Patient record<select value={patient} disabled={running} onChange={e => setPatient(e.target.value)}><option value="">Use a test code</option>{patients.map(row => <option key={row.id} value={row.id}>{row.name} · Room {row.room}</option>)}</select></label>
+                {directoryError && <p role="alert">Patient directory unavailable. <button type="button" disabled={running} onClick={() => setDirectoryAttempt(n => n + 1)}>Retry</button></p>}
                 {!patient && <label>Test or bed code<input value={code} disabled={running} onChange={e => setCode(e.target.value)} maxLength={32}/></label>}
                 <div className="face-monitor-score"><small>BREATHING OBSERVATION</small><strong>{status?.breaths_per_minute == null ? (status?.status || "—") : `${status.breaths_per_minute} / min`}</strong><span>Movement: {status?.movement || "Waiting"}{status?.movement_percent != null ? ` · ${status.movement_percent}%` : ""}</span></div>
                 <div className="face-monitor-score"><small>EYE CLOSURE OBSERVATION</small><strong>{status?.eyes_closed_seconds >= 30 ? "Sustained" : status?.eyes_closed ? "Eyes closed" : "Not sustained"}</strong><span>{status?.eye_observation || "Eyes are not a reliable sleep test."}</span></div>

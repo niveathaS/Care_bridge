@@ -427,7 +427,7 @@ def status():
         active_alert = dict(alerts.active) if alerts.active else None
         if active_alert and active_alert_id:
             active_alert["id"] = active_alert_id
-        return {"running": True, "patient": patient_code, "face": face, "alert": active_alert,
+        return {"running": True, "patient": patient_code, "patient_id": patient_record_id, "face": face, "alert": active_alert,
                 "baseline_waiting": pending_baseline is not None, "baseline_warning": baseline_warning,
                 "baseline_error": baseline_error, "alert_store_error": alert_store_error,
                 "has_frame": latest_jpeg is not None and age < 2}

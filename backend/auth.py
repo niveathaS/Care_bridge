@@ -88,3 +88,12 @@ def get_current_user(
         )
 
     return user
+
+def require_nurse(current_user: User = Depends(get_current_user)):
+    if current_user.role != "nurse":
+        raise HTTPException(status_code=403, detail="Nurse access is required")
+    return current_user
+
+@router.get("/me")
+def current_session(user: User = Depends(get_current_user)):
+    return {"id": user.id, "name": user.name, "username": user.email, "role": user.role}

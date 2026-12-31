@@ -5,8 +5,9 @@ from pathlib import Path
 from uuid import UUID
 import sqlite3
 from typing import Literal
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from auth import require_nurse
 
 router = APIRouter(prefix="/care")
 DB = Path(__file__).with_name("care_workflow.db")
@@ -121,12 +122,12 @@ def create(data: Submission):
         db.execute("INSERT INTO events(request_id,status,time) VALUES(?,'pending',?)", (cur.lastrowid,t))
         return lookup(db, cur.lastrowid)
 
-@router.get("/requests")
+@router.get("/requests", dependencies=[Depends(require_nurse)])
 def requests():
     with closing(connect()) as db:
         return [lookup(db, r[0]) for r in db.execute("SELECT id FROM requests ORDER BY id DESC")]
 
-@router.post("/requests/{id}/transition")
+@router.post("/requests/{id}/transition", dependencies=[Depends(require_nurse)])
 def transition(id: int, data: Change):
     with closing(connect()) as db, db:
         db.execute("BEGIN IMMEDIATE")
@@ -139,7 +140,7 @@ def transition(id: int, data: Change):
         db.execute("INSERT INTO events(request_id,status,time) VALUES(?,?,?)", (id,data.status,t))
         return lookup(db,id)
 
-@router.get("/requests/{id}/history")
+@router.get("/requests/{id}/history", dependencies=[Depends(require_nurse)])
 def history(id: int):
     with closing(connect()) as db:
         lookup(db,id)

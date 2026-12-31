@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { apiFetch } from "./api";
 import { cancelBeepSequence, findNewNurseAlerts, repeatAudioThreeTimes } from "./nurseAlertEvents";
 import "./NurseAlertSound.css";
 
@@ -29,7 +30,7 @@ export default function NurseAlertSound() {
             inFlight = true;
             try {
                 const [requestResponse, faceResponse, bodyResponse] = await Promise.all([
-                    fetch("/care/requests"), fetch("/care/face-monitor/alerts"), fetch("/care/body-monitor/alerts"),
+                    apiFetch("/care/requests"), apiFetch("/care/face-monitor/alerts"), apiFetch("/care/body-monitor/alerts"),
                 ]);
                 if (!requestResponse.ok || !faceResponse.ok || !bodyResponse.ok) throw new Error();
                 const [requests, faces, bodies] = await Promise.all([requestResponse.json(), faceResponse.json(), bodyResponse.json()]);

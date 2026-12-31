@@ -65,3 +65,9 @@ app.include_router(model_outputs_router)
 
 from sound_monitor import router as sound_monitor_router
 app.include_router(sound_monitor_router)
+
+from nurse_operations import router as nurse_operations_router
+app.include_router(nurse_operations_router)
+
+from guardian_workspace import router as guardian_workspace_router
+app.include_router(guardian_workspace_router)
