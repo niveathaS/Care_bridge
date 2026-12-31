@@ -57,6 +57,10 @@ def _init_alerts(db):
         level TEXT NOT NULL, reason TEXT NOT NULL, created TEXT NOT NULL,
         acknowledged INTEGER NOT NULL DEFAULT 0, acknowledged_at TEXT,
         details TEXT NOT NULL DEFAULT '{}')""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(body_monitor_alerts)")}
+    if "resolved_at" not in columns:
+        db.execute("ALTER TABLE body_monitor_alerts ADD COLUMN resolved_at TEXT")
+        db.execute("UPDATE body_monitor_alerts SET resolved_at=COALESCE(acknowledged_at,created) WHERE acknowledged=1")
     db.commit()
 
 
@@ -288,10 +292,10 @@ def video():
 
 
 @router.get("/alerts")
-def alerts():
+def alerts(queue: bool = False):
     with closing(connect()) as db:
         _init_alerts(db)
-        rows = db.execute("SELECT a.*,p.name,p.room FROM body_monitor_alerts a LEFT JOIN patients p ON p.id=a.patient_id ORDER BY a.acknowledged,a.created DESC LIMIT 100").fetchall()
+        rows = db.execute("SELECT a.*,p.name,p.room FROM body_monitor_alerts a LEFT JOIN patients p ON p.id=a.patient_id WHERE (?=0 OR a.resolved_at IS NULL) ORDER BY a.acknowledged,a.created DESC LIMIT ?", (int(queue), -1 if queue else 100)).fetchall()
         return [dict(row) for row in rows]
 
 
@@ -324,3 +328,17 @@ def stop():
     with lock:
         return {"stopped": not bool(worker and worker.is_alive()), "report": last_report,
                 "report_files": report_files, "status": current.get("status")}
+
+
+@router.post("/alerts/{alert_id}/resolve")
+def resolve_body_alert(alert_id: str):
+    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with closing(connect()) as db, db:
+        _init_alerts(db)
+        row = db.execute("SELECT acknowledged FROM body_monitor_alerts WHERE id=?", (alert_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Body monitor alert not found")
+        if not row["acknowledged"]:
+            raise HTTPException(409, "Acknowledge the alert before resolving it")
+        db.execute("UPDATE body_monitor_alerts SET resolved_at=COALESCE(resolved_at,?) WHERE id=?", (stamp, alert_id))
+    return {"resolved": True}

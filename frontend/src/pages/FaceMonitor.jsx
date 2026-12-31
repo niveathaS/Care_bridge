@@ -114,8 +114,7 @@ export default function FaceMonitor() {
 
     const face = status?.face;
     return <main className="face-monitor-page" data-theme={theme}>
-        <header className="face-monitor-header"><MonitorHeading patientId={patient} title="Bedside face monitor" description="Command Prompt face model in the localhost patient workspace" /><nav><ThemeSwitch theme={theme} onChange={setTheme}/></nav></header>
-        <section className="face-monitor-warning"><strong>Prototype observation tool</strong><span>Face scores and alerts are unvalidated observations. They do not diagnose pain or replace bedside checks or the hospital call system.</span></section>
+        <header className="face-monitor-header"><MonitorHeading patientId={patient} title="Facial &amp; Audio Cue Monitoring" /><nav><ThemeSwitch theme={theme} onChange={setTheme}/></nav></header>
         <section className="face-monitor-layout">
             <div className="face-monitor-column"><div className="face-monitor-video"><div className="face-monitor-video-title"><strong>Live face tracker</strong><span className={running ? "live" : ""}>{running ? "Camera active" : "Camera off"}</span></div>{running ? <img src="/care/face-monitor/video" alt="Live face monitor with facial landmarks and score overlay"/> : <div className="face-monitor-empty">Start the face monitor to open the laptop camera.</div>}<p>The live panel displays the same face score, face description, movement list and feeling bars as the tested face monitor.</p></div>
             <SoundMonitor running={running} patientCode={patientCode} patientId={Number(patient) || null}/></div>

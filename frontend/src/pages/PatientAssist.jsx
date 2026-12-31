@@ -351,11 +351,12 @@ export default function PatientAssist() {
     const fullScreenTracker = ["calibrate", "preview", "tracking"].includes(mode);
     return <main className="assist-page" data-theme={theme}>
         <header className="assist-header">
-            <div><span className="assist-eyebrow">CareBridge - Patient workspace</span><h1>Patient communication</h1></div>
-            <div className="assist-header-actions"><ThemeSwitch theme={theme} onChange={setTheme} /><a href="/">Return to portal</a></div>
+            <div className="assist-brand"><img src="/images/carebridge-brand-mark.png" alt="" /><div><strong>CareBridge</strong><h1>Patient communication</h1></div></div>
+            <div className="assist-header-actions"><ThemeSwitch theme={theme} onChange={setTheme} /><a className="assist-sign-out" href="/">Sign out</a></div>
         </header>
+        <div className="assist-content">
         <CommunicationModeNav patientId={patient} />
-        <p className="assist-intro">Select a request, then confirm it. Keep the hospital nurse-call system available.</p>
+        
         <label>Patient <select value={patient} disabled={Boolean(session) || step !== "choose"}
             onChange={event => setPatient(Number(event.target.value))}>
             {!patients.length && <option value={patient} disabled>
@@ -473,5 +474,6 @@ export default function PatientAssist() {
             {mic.enabled && <small>Sound level - {mic.meterStatus}</small>}
             <small>Noise reduction is requested from the browser. Other voices and room sounds may still be heard.</small>
         </section>
+        </div>
     </main>;
 }

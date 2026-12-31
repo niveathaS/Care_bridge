@@ -78,6 +78,9 @@ def ensure_alert_table(db):
                        ("duration_seconds", "REAL"), ("pain_percent", "REAL")):
         if name not in columns:
             db.execute(f"ALTER TABLE face_monitor_alerts ADD COLUMN {name} {kind}")
+    if "resolved_at" not in columns:
+        db.execute("ALTER TABLE face_monitor_alerts ADD COLUMN resolved_at TEXT")
+        db.execute("UPDATE face_monitor_alerts SET resolved_at=COALESCE(acknowledged_at,created) WHERE acknowledged=1")
     db.commit()
 
 
@@ -103,17 +106,17 @@ def acknowledge_nurse_alert(alert_id):
         return cursor.rowcount > 0
 
 
-def list_nurse_alerts():
+def list_nurse_alerts(queue=False):
     with closing(connect()) as db:
         ensure_alert_table(db)
         rows = db.execute("""SELECT a.id, a.patient_id, a.patient_code, a.level, a.reason,
                                    a.created, a.acknowledged, a.acknowledged_at,
                                    a.score, a.feeling, a.movements,
-                                   a.duration_seconds, a.pain_percent,
+                                   a.duration_seconds, a.pain_percent, a.resolved_at,
                                    p.name, p.room
                             FROM face_monitor_alerts a
                             LEFT JOIN patients p ON p.id=a.patient_id
-                            ORDER BY a.acknowledged ASC, a.created DESC LIMIT 100""").fetchall()
+                            WHERE (?=0 OR a.resolved_at IS NULL) ORDER BY a.acknowledged ASC, a.created DESC LIMIT ?""", (int(queue), -1 if queue else 100)).fetchall()
         items = []
         for row in rows:
             item = dict(row)
@@ -462,9 +465,9 @@ def acknowledge():
 
 
 @router.get("/alerts")
-def nurse_alerts():
+def nurse_alerts(queue: bool = False):
     try:
-        return list_nurse_alerts()
+        return list_nurse_alerts(queue)
     except Exception as exc:
         raise HTTPException(503, "Nurse alert history is unavailable.") from exc
 
@@ -498,3 +501,17 @@ def stop():
         if done:
             worker = None
     return {"stopped": done, "report": summary, "files": files}
+
+
+@router.post("/alerts/{alert_id}/resolve")
+def resolve_nurse_alert(alert_id: str):
+    stamp = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    with closing(connect()) as db, db:
+        ensure_alert_table(db)
+        row = db.execute("SELECT acknowledged FROM face_monitor_alerts WHERE id=?", (alert_id,)).fetchone()
+        if not row:
+            raise HTTPException(404, "Face monitor alert not found")
+        if not row["acknowledged"]:
+            raise HTTPException(409, "Acknowledge the alert before resolving it")
+        db.execute("UPDATE face_monitor_alerts SET resolved_at=COALESCE(resolved_at,?) WHERE id=?", (stamp, alert_id))
+    return {"resolved": True}
