@@ -3,10 +3,11 @@ from contextlib import closing
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
 from care_workflow import connect, now
+from auth import require_nurse
 
 router = APIRouter(prefix="/care/workspace")
 Progress = Literal["not_recorded", "not_started", "in_progress", "completed"]
@@ -64,7 +65,7 @@ class ChecklistChange(BaseModel):
     version: int = Field(ge=0)
 
 
-@router.get("/patients/{patient_id}")
+@router.get("/patients/{patient_id}", dependencies=[Depends(require_nurse)])
 def overview(patient_id: int):
     day = day_utc()
     with closing(connect()) as db:
@@ -91,7 +92,7 @@ def overview(patient_id: int):
         return {"day": day, "progress": progress, "medication_review": medication_review, "checklist": checklist, "events": events}
 
 
-@router.post("/patients/{patient_id}/progress")
+@router.post("/patients/{patient_id}/progress", dependencies=[Depends(require_nurse)])
 def update_progress(patient_id: int, data: ProgressChange):
     with closing(connect()) as db:
         initialize(db)
@@ -117,7 +118,7 @@ def update_progress(patient_id: int, data: ProgressChange):
     return overview(patient_id)
 
 
-@router.post("/patients/{patient_id}/checklist/{item}")
+@router.post("/patients/{patient_id}/checklist/{item}", dependencies=[Depends(require_nurse)])
 def update_checklist(patient_id: int, item: str, data: ChecklistChange):
     if item not in CHECKLIST:
         raise HTTPException(404, "Checklist item not found")
@@ -151,7 +152,7 @@ def update_checklist(patient_id: int, item: str, data: ChecklistChange):
     return overview(patient_id)
 
 
-@router.post("/patients/{patient_id}/medication-review")
+@router.post("/patients/{patient_id}/medication-review", dependencies=[Depends(require_nurse)])
 def update_medication_review(patient_id: int, data: MedicationReviewChange):
     with closing(connect()) as db:
         initialize(db)

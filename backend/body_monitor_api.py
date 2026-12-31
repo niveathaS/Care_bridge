@@ -32,6 +32,7 @@ camera = None
 patient_code = "BED-12"
 patient_id = None
 latest_jpeg = None
+last_frame_at = 0.0
 current = {"running": False, "configured": False, "status": "Camera off"}
 last_report = ""
 report_files = {}
@@ -89,7 +90,7 @@ def _movement_event_count(history, now, window=60.0):
 
 
 def _run(camera_index):
-    global camera, latest_jpeg, current, last_report, report_files, report
+    global camera, latest_jpeg, current, last_report, report_files, report, last_frame_at
     global eye_closed_total, eye_closed_since, eye_closed_longest, last_eye_time
     global alarm_instance
     global output_session_id
@@ -187,6 +188,7 @@ def _run(camera_index):
             with lock:
                 if ok:
                     latest_jpeg = encoded.tobytes()
+                    last_frame_at = time.monotonic()
                 current.update({"running": True, "configured": True, "status": body.status,
                                 "breaths_per_minute": body.rate, "movement": body.movement,
                                 "movement_percent": round(body.level * 100, 1),
@@ -273,6 +275,8 @@ def start(data: StartRequest):
 def status():
     with lock:
         return {**current, "report": last_report, "report_files": report_files,
+                "patient": patient_code, "patient_id": patient_id,
+                "has_frame": latest_jpeg is not None and time.monotonic() - last_frame_at < 2,
                 "alert": active_alert}
 
 

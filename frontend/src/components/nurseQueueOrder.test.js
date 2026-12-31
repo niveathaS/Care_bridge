@@ -33,3 +33,8 @@ test("ties are stable and missing timestamps go last within their priority", () 
     });
     assert.deepEqual(queue.map(x => x.key), ["request:1", "request:2", "face:unknown"]);
 });
+
+test("duplicate source records are shown once", () => {
+    const request = { id: 1, need: "help", status: "pending", created: "2026-01-01T00:00:00Z" };
+    assert.equal(buildNurseQueue({ requests: [request, request] }).length, 1);
+});

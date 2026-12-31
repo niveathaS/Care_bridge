@@ -1,14 +1,12 @@
 import { useEffect, useState } from "react";
 import PatientDirectory from "../components/PatientDirectory";
 import NurseAlertQueue from "../components/NurseAlertQueue";
-import PatientRequestFeed from "../components/PatientRequestFeed";
 import PatientCarePanels from "../components/PatientCarePanels";
-import NoiseAlertFeed from "../components/NoiseAlertFeed";
-import FaceMonitorAlertFeed from "../components/FaceMonitorAlertFeed";
-import BodyMonitorAlertFeed from "../components/BodyMonitorAlertFeed";
 import NurseAlertSound from "../components/NurseAlertSound";
 import ThemeSwitch from "../components/ThemeSwitch";
 import { useWorkspaceTheme } from "../components/useWorkspaceTheme";
+import { useNurseDashboard } from "../components/useNurseDashboard";
+import { MonitorStatus, HospitalAnalytics, PatientNurseContext } from "../components/NurseOperations";
 import "./NurseDashboard.css";
 
 function selectedIdFromUrl() {
@@ -19,98 +17,57 @@ function selectedIdFromUrl() {
 export default function NurseDashboard({ onLogout }) {
     const [theme, setTheme] = useWorkspaceTheme();
     const [patientId, setPatientId] = useState(selectedIdFromUrl);
-    const [patient, setPatient] = useState(null);
-    const [patientError, setPatientError] = useState("");
-    const [view, setView] = useState("open");
-
+    const { snapshot, refresh } = useNurseDashboard();
     useEffect(() => {
-        function onPopState() {
-            const id = selectedIdFromUrl();
-            setPatientId(id);
-            setPatient(previous => previous?.id === id ? previous : null);
-            setPatientError("");
-            setView("open");
-            window.scrollTo(0, 0);
-        }
+        function onPopState() { setPatientId(selectedIdFromUrl()); window.scrollTo(0, 0); }
         window.addEventListener("popstate", onPopState);
         return () => window.removeEventListener("popstate", onPopState);
     }, []);
-
-    useEffect(() => {
-        if (!patientId || patient?.id === patientId) return undefined;
-        const controller = new AbortController();
-        fetch("/care/patients", { signal: controller.signal }).then(response => {
-            if (!response.ok) throw new Error();
-            return response.json();
-        }).then(rows => {
-            if (controller.signal.aborted) return;
-            const match = rows.find(row => row.id === patientId);
-            if (match) setPatient(match);
-            else setPatientError("Patient record not found.");
-        }).catch(() => {
-            if (!controller.signal.aborted) setPatientError("Patient details could not be loaded.");
-        });
-        return () => controller.abort();
-    }, [patientId, patient]);
-
-    function selectPatient(next) {
-        const id = next?.id || null;
+    function selectPatient(patient) {
         const url = new URL(window.location.href);
-        if (id) url.searchParams.set("nurse_patient", String(id));
+        if (patient) url.searchParams.set("nurse_patient", String(patient.id));
         else url.searchParams.delete("nurse_patient");
         window.history.pushState({}, "", url);
-        setPatient(next);
-        setPatientId(id);
-        setPatientError("");
-        setView("open");
+        setPatientId(patient?.id || null);
         window.scrollTo(0, 0);
     }
-
-    const selected = patientId && patient?.id === patientId ? patient : null;
-
+    const selected = snapshot.patients.find(p => p.id === patientId);
     return <div className="nurse-dashboard" data-theme={theme}>
         <header className="nurse-header">
-            <div className="nurse-brand">
-                <img className="nurse-logo" src="/images/carebridge-brand-mark.png" alt="" aria-hidden="true" />
-                <div className="nurse-brand-text"><strong>CareBridge</strong><span>Nursing workspace</span></div>
-            </div>
-            <div className="nurse-header-right">
-                <ThemeSwitch theme={theme} onChange={setTheme} />
-                <button type="button" className="workspace-button" onClick={onLogout}>Sign out</button>
-            </div>
+            <div className="nurse-brand"><img className="nurse-logo" src="/images/carebridge-brand-mark.png" alt="" />
+                <div className="nurse-brand-text"><strong>CareBridge</strong><span>Nursing workspace</span></div></div>
+            <div className="nurse-header-right"><ThemeSwitch theme={theme} onChange={setTheme} />
+                <button className="workspace-button" onClick={onLogout}>Sign out</button></div>
         </header>
         <main className="nurse-main">
-            {patientId && <button type="button" className="workspace-button nurse-back" onClick={() => selectPatient(null)}>← Patient directory</button>}
-            <div className="workspace-title">
-                <div><span className="workspace-eyebrow">{patientId ? "Patient workspace" : "Care coordination"}</span>
-                    <h1>{selected ? selected.name : patientId ? "Patient details" : "Nurse alert queue"}</h1>
-                    <p>{selected ? `Room ${selected.room || "Not assigned"}${selected.age == null ? "" : ` · Age ${selected.age}`}` : patientId ? "Selected patient record" : "Review open alerts across patients and track their response status."}</p>
-                </div>
-                {!patientId && <span className="development-label">Development workspace</span>}
-            </div>
-            <div className="workspace-notice" role="note">
-                <strong>Clinical use notice</strong>
-                <span>This workspace uses sample records. Follow the hospital’s nurse-call and emergency procedures for urgent care.</span>
-            </div>
+            {patientId && <button className="workspace-button nurse-back" onClick={() => selectPatient(null)}>Back to all patients</button>}
+            <div className="workspace-title"><div><span className="workspace-eyebrow">{patientId ? "Patient workspace" : "Care coordination"}</span>
+                <h1>{selected?.name || (patientId ? "Patient details" : "Nurse workspace")}</h1>
+                <p>{selected ? "Room " + (selected.room || "Not assigned") : patientId ? "Selected patient record" : "Live coordination, operational reporting and patient activity."}</p></div>
+                <span className="development-label">Development workspace</span></div>
+            <div className="workspace-notice" role="note"><strong>Clinical use notice</strong>
+                <span>Prototype records and observations. Follow the hospital nurse-call and emergency procedures for urgent care.</span></div>
             <NurseAlertSound />
-            {patientId && !selected ? <p role="status">{patientError || "Loading patient details…"}</p> :
-                selected ? <div className="nurse-patient-page">
-                    <div className="workspace-content">
-                        <PatientCarePanels key={selected.id} patient={selected} />
-                        <NoiseAlertFeed patientId={selected.id} />
-                        <FaceMonitorAlertFeed patientId={selected.id} />
-                        <BodyMonitorAlertFeed patientId={selected.id} />
-                        <PatientRequestFeed key={selected.id} patient={selected} onSelectPatient={selectPatient} view={view} onViewChange={setView} />
+            {snapshot.errors.dashboard && <div className="workspace-notice backend-unavailable" role="alert">
+                <strong>Backend connection unavailable</strong>
+                <span>Dashboard data could not be loaded. Confirm FastAPI is running, then retry.</span>
+                <button className="workspace-button" onClick={() => refresh(true)}>Retry connection</button>
+            </div>}
+            {patientId && (snapshot.errors.dashboard || snapshot.errors.patients) && <p role="alert" className="nurse-queue-error">Patient updates are unavailable. Displayed details may be out of date.</p>}
+            {patientId ? selected ? <div className="ops-stack" key={selected.id}>
+                <NurseAlertQueue snapshot={snapshot} refresh={refresh} patientId={selected.id} />
+                <PatientCarePanels patient={selected} snapshot={snapshot} />
+                <PatientNurseContext patient={selected} snapshot={snapshot} />
+            </div> : <p role="status">{snapshot.errors.patients ? "Patient directory unavailable." : snapshot.loaded ? "Patient record not found." : "Loading patient details..."}</p> :
+                <div className="workspace-grid nurse-workspace-grid">
+                    <PatientDirectory snapshot={snapshot} onSelect={selectPatient} />
+                    <div className="workspace-content ops-stack">
+                        <NurseAlertQueue snapshot={snapshot} refresh={refresh} />
+                        <HospitalAnalytics snapshot={snapshot} />
+                        <MonitorStatus snapshot={snapshot} />
                     </div>
-                </div> : <div className="workspace-grid">
-                    <PatientDirectory selected={null} onSelect={selectPatient} />
-                    <div className="workspace-content"><NurseAlertQueue /></div>
                 </div>}
-            {!patientId && <footer className="workspace-footer">
-                <span>CareBridge · Sample patient communication</span>
-                <a href="?patient=1" target="_blank" rel="noreferrer">Open patient workspace ↗</a>
-                <a href="?patient=1&mode=body" target="_blank" rel="noreferrer">Open breathing &amp; movement monitor ↗</a>
-            </footer>}
+            {!patientId && <footer className="workspace-footer"><span>CareBridge · Nursing workspace</span></footer>}
         </main>
     </div>;
 }

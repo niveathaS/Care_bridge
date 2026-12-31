@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { apiFetch } from "./api";
 import "./PatientCarePanels.css";
 
 const medicationLabels = {
@@ -31,12 +32,12 @@ function formatTime(value) {
 }
 
 async function fetchOverview(patientId, signal) {
-    const response = await fetch("/care/workspace/patients/" + patientId, { signal });
+    const response = await apiFetch("/care/workspace/patients/" + patientId, { signal });
     if (!response.ok) throw new Error();
     return response.json();
 }
 
-export default function PatientCarePanels({ patient }) {
+export default function PatientCarePanels({ patient, snapshot }) {
     const [overview, setOverview] = useState(null);
     const [draft, setDraft] = useState("not_recorded");
     const [medicationDraft, setMedicationDraft] = useState("not_recorded");
@@ -65,7 +66,7 @@ export default function PatientCarePanels({ patient }) {
         setError("");
         setNotice("");
         try {
-            const response = await fetch("/care/workspace/patients/" + patient.id + path, {
+            const response = await apiFetch("/care/workspace/patients/" + patient.id + path, {
                 method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload),
             });
             if (response.status === 409) {
@@ -95,8 +96,9 @@ export default function PatientCarePanels({ patient }) {
         setAttempt(n => n + 1);
     }
 
-    const itemLabels = Object.fromEntries((overview?.checklist || []).map(item => [item.id, item.label]));
     const completed = overview?.checklist.filter(item => item.completed).length || 0;
+    const session = snapshot.monitors?.sessions.find(s => s.patient_id === patient.id && s.active);
+    const cameraUnavailable = snapshot.errors.sessions || snapshot.errors.dashboard;
 
     return <section id="patient-care-details" className="patient-care-panels" aria-label="Patient care details">
         <div className="care-panel-heading">
@@ -110,9 +112,9 @@ export default function PatientCarePanels({ patient }) {
         {!overview && !error && <p>Loading care details…</p>}
         <div className="care-panel-grid">
             <article className="care-panel">
-                <div className="care-panel-label"><PanelIcon name="camera" /><span>Room camera</span></div>
-                <span className="care-connection">Not connected</span>
-                <p>No room video feed is configured. Camera availability is managed by the hospital’s approved system.</p>
+                <div className="care-panel-label"><PanelIcon name="camera" /><span>Patient camera session</span></div>
+                <span className="care-connection">{cameraUnavailable ? "Session status unavailable" : session?.has_frame ? "Patient session has a recent frame" : session ? "No recent patient frame" : "No active patient session"}</span>
+                <p>Patient session status is shown above. A separate room video feed is not configured.</p>
             </article>
             <article className="care-panel">
                 <div className="care-panel-label"><PanelIcon name="medication" /><span>Medication record</span></div>
@@ -167,13 +169,5 @@ export default function PatientCarePanels({ patient }) {
                 </>}
             </article>
         </div>
-        {overview && overview.events.length > 0 && <details className="care-activity">
-            <summary>Recent workspace activity</summary>
-            <ol>{overview.events.map(event => <li key={event.id}>
-                {event.kind === "progress" ? "Progress · " + (progressLabels[event.value] || event.value)
-                    : event.kind === "medication_review" ? "Medication review · " + (medicationLabels[event.value] || event.value)
-                    : (itemLabels[event.item] || event.item) + " · " + event.value} · {formatTime(event.time)}
-            </li>)}</ol>
-        </details>}
     </section>;
 }

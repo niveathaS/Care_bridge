@@ -1,8 +1,9 @@
 import levelProcessorUrl from "./levelProcessor.js?url&no-inline";
+import { apiFetch } from "./api";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 export async function mediaApi(path, body) {
-    const response = await fetch(path, body === undefined ? {} : {
+    const response = await apiFetch(path, body === undefined ? {} : {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
     });
     if (!response.ok) {

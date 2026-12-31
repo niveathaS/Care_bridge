@@ -6,26 +6,35 @@ import "./Login.css";
 function Login({ onLogin }) {
     const [theme, setTheme] = useWorkspaceTheme("dark");
     const [role, setRole] = useState("nurse");
-    const [name, setName] = useState("");
+    const [username, setUsername] = useState("");
+    const [busy, setBusy] = useState(false);
     const [password, setPassword] = useState("");
     const [showPassword, setShowPassword] = useState(false);
     const [error, setError] = useState("");
 
-    function handleLogin(event) {
+    async function handleLogin(event) {
         event.preventDefault();
-        if (role === "patient") {
-            if (name.trim().toLowerCase() !== "arun kumar" || password !== "guard123") {
-                setError("The patient name or password is incorrect.");
-                return;
-            }
-            onLogin("guardian");
-            return;
+        if (busy) return;
+        setBusy(true);
+        setError("");
+        const form = new URLSearchParams();
+        form.set("username", username.trim());
+        form.set("password", password);
+        try {
+            const response = await fetch("/login", {
+                method: "POST",
+                headers: { "Content-Type": "application/x-www-form-urlencoded" },
+                body: form,
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(response.status === 401 ? "Username or password is incorrect." : result.detail || "The backend could not complete sign-in.");
+            if (!result.access_token || result.user?.role !== role) throw new Error("This account does not match the selected workspace.");
+            onLogin(result);
+        } catch (problem) {
+            setError(problem instanceof TypeError ? "Could not connect to the backend. Start the FastAPI server and try again." : problem.message || "Sign-in failed. Try again.");
+        } finally {
+            setBusy(false);
         }
-        if (password !== "nurse123") {
-            setError("The nurse password is incorrect.");
-            return;
-        }
-        onLogin("nurse");
     }
 
     return <div className="login-page portal-login" data-theme={theme}>
@@ -67,17 +76,17 @@ function Login({ onLogin }) {
                     <div className="portal-field">
                         <label htmlFor="portal-role">Workspace</label>
                         <select id="portal-role" value={role} onChange={event => {
-                            setRole(event.target.value); setError(""); setPassword(""); setName("");
+                            setRole(event.target.value); setError(""); setPassword(""); setUsername("");
                         }}>
                             <option value="nurse">Nurse</option>
-                            <option value="patient">Patient</option>
+                            <option value="guardian">Patient / guardian</option>
                         </select>
                     </div>
-                    {role === "patient" && <div className="portal-field">
-                        <label htmlFor="portal-name">Patient name</label>
-                        <input id="portal-name" autoComplete="name" placeholder="Enter patient name"
-                            value={name} onChange={event => setName(event.target.value)} required />
-                    </div>}
+                    <div className="portal-field">
+                        <label htmlFor="portal-username">Username</label>
+                        <input id="portal-username" autoComplete="username" placeholder={role === "nurse" ? "nurse01" : "guardian01"}
+                            value={username} onChange={event => setUsername(event.target.value)} required />
+                    </div>
                     <div className="portal-field">
                         <label htmlFor="portal-password">Password</label>
                         <div className="portal-password">
@@ -91,7 +100,7 @@ function Login({ onLogin }) {
                         </div>
                     </div>
                     {error && <p className="portal-error" role="alert">{error}</p>}
-                    <button className="portal-submit" type="submit">Sign in <span aria-hidden="true">→</span></button>
+                    <button className="portal-submit" type="submit" disabled={busy}>{busy ? "Connecting…" : "Sign in"} <span aria-hidden="true">→</span></button>
                 </form>
                 <div className="portal-patient-link">
                     <a href="?patient=1" className="portal-communication-link">
