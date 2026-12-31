@@ -71,6 +71,10 @@ def initialize(db):
         session_id TEXT NOT NULL, level REAL NOT NULL, threshold REAL NOT NULL,
         duration REAL NOT NULL, created TEXT NOT NULL, acknowledged TEXT
     )""")
+    columns = {row["name"] for row in db.execute("PRAGMA table_info(noise_alerts)")}
+    if "resolved_at" not in columns:
+        db.execute("ALTER TABLE noise_alerts ADD COLUMN resolved_at TEXT")
+        db.execute("UPDATE noise_alerts SET resolved_at=acknowledged WHERE acknowledged IS NOT NULL")
     db.commit()
 
 
@@ -85,12 +89,12 @@ def record(patient_id, session_id, event):
 
 
 @router.get("")
-def list_noise_alerts():
+def list_noise_alerts(queue: bool = False):
     with closing(connect()) as db:
         initialize(db)
         return [dict(row) for row in db.execute(
             "SELECT n.*, p.name, p.room FROM noise_alerts n JOIN patients p ON p.id=n.patient_id "
-            "ORDER BY n.created DESC LIMIT 100")]
+            "WHERE (?=0 OR n.resolved_at IS NULL) ORDER BY n.created DESC LIMIT ?", (int(queue), -1 if queue else 100))]
 
 
 class Acknowledge(BaseModel):
@@ -109,3 +113,17 @@ def acknowledge(alert_id: str, data: Acknowledge):
                 raise HTTPException(404, "Noise alert not found.")
             db.execute("UPDATE noise_alerts SET acknowledged=COALESCE(acknowledged,?) WHERE id=?", (now(), alert_id))
         return dict(db.execute("SELECT * FROM noise_alerts WHERE id=?", (alert_id,)).fetchone())
+
+
+@router.post("/{alert_id}/resolve")
+def resolve_noise_alert(alert_id: str):
+    with closing(connect()) as db:
+        initialize(db)
+        with db:
+            row = db.execute("SELECT acknowledged FROM noise_alerts WHERE id=?", (alert_id,)).fetchone()
+            if not row:
+                raise HTTPException(404, "Noise alert not found.")
+            if not row["acknowledged"]:
+                raise HTTPException(409, "Acknowledge the alert before resolving it.")
+            db.execute("UPDATE noise_alerts SET resolved_at=COALESCE(resolved_at,?) WHERE id=?", (now(), alert_id))
+    return {"resolved": True}

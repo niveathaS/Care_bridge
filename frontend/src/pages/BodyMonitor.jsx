@@ -61,8 +61,7 @@ export default function BodyMonitor() {
     }
 
     return <main className="face-monitor-page body-monitor-page" data-theme={theme}>
-        <header className="face-monitor-header"><MonitorHeading patientId={patient} title="Breathing &amp; Movement monitor" description="Separate observation section · one camera session at a time" /><nav><ThemeSwitch theme={theme} onChange={setTheme}/></nav></header>
-        <section className="face-monitor-warning"><strong>Prototype observation tool</strong><span>Camera estimates are not a breathing or sleep diagnosis, and cannot detect airflow reliably. Keep the hospital call system and bedside checks available.</span></section>
+        <header className="face-monitor-header"><MonitorHeading patientId={patient} title="Breathing &amp; Movement Monitoring" /><nav><ThemeSwitch theme={theme} onChange={setTheme}/></nav></header>
         <section className="face-monitor-layout">
             <div className="face-monitor-video"><div className="face-monitor-video-title"><strong>Body camera</strong><span className={running ? "live" : ""}>{running ? "Camera session active" : "Camera off"}</span></div>
                 {running ? <img src="/care/body-monitor/video" alt="Body monitor camera view"/> : <div className="face-monitor-empty">Start monitoring to open the laptop camera.</div>}

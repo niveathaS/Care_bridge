@@ -10,9 +10,7 @@ export default function CommunicationModeNav({ patientId }) {
             <span><strong>Facial movement monitor</strong><small>Live facial score, alerts and session report</small></span>
         </a>
         <a href={"?patient=1&mode=body" + suffix}>
-            <span className="communication-mode-symbol" aria-hidden="true">
-                <svg viewBox="0 0 48 48" fill="none"><path d="M4 25h8l4-11 7 22 6-17 4 6h11" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/></svg>
-            </span>
+            <img src="/images/patient-pulse.png" alt="" />
             <span><strong>Breathing &amp; Movement</strong><small>Separate movement and breathing observations</small></span>
         </a>
     </nav>;

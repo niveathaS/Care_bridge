@@ -46,3 +46,24 @@
     border-color: var(--theme-accent);
 }
 .monitor-back span { font-size: 19px; line-height: 1; }
+/* Shared monitoring dashboard header and layout */
+.face-monitor-page { padding: 24px clamp(18px, 2.7vw, 48px) 48px; }
+.face-monitor-header {
+    border-bottom: 1px solid var(--theme-line); padding-bottom: 16px;
+    margin-bottom: 24px; gap: 12px; flex-wrap: nowrap;
+}
+.monitor-heading-line { display: flex; align-items: center; gap: clamp(10px, 1.3vw, 22px); min-width: 0; }
+.monitor-brand-mark { width: 52px; height: 42px; object-fit: contain; flex: 0 0 auto; }
+.face-monitor-header .monitor-back {
+    width: 44px; height: 40px; padding: 0; justify-content: center;
+    border-color: var(--theme-accent); flex: 0 0 auto;
+}
+.face-monitor-header h1 { margin: 0; font-size: clamp(20px, 2.1vw, 34px); line-height: 1.2; }
+.face-monitor-layout { max-width: 1600px; gap: 20px; grid-template-columns: minmax(0, 1.9fr) minmax(260px, 1fr); }
+.face-monitor-video, .face-monitor-card { padding: clamp(14px, 1.2vw, 22px); border-radius: 16px; }
+.face-monitor-empty { min-height: clamp(220px, 30vh, 420px); }
+@media (max-width: 760px) {
+    .face-monitor-layout { grid-template-columns: 1fr; }
+    .monitor-brand-mark { width: 34px; height: 34px; }
+    .face-monitor-header .monitor-back { width: 34px; height: 34px; }
+}

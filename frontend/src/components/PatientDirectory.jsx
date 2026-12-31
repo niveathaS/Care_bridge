@@ -32,7 +32,7 @@ export default function PatientDirectory({ selected, onSelect }) {
 
     return <aside className="patient-directory" aria-label="Patient directory">
         <div className="directory-heading"><span className="workspace-eyebrow">Directory</span>
-            <h2>Patients</h2><p>Filter the request list by patient.</p></div>
+            <h2>Patients</h2><p>Open an individual patient workspace.</p></div>
         <label className="directory-search">Search name or room
             <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder="Name or room" />
         </label>
@@ -52,9 +52,7 @@ export default function PatientDirectory({ selected, onSelect }) {
                 aria-pressed={selected?.id === p.id} onClick={() => onSelect(p)}>
                 <span className="directory-avatar" aria-hidden="true">{p.name.charAt(0)}</span>
                 <span><strong>{p.name}</strong>
-                    <small>Room {p.room || "Not assigned"}{p.age == null ? "" : " · Age " + p.age}</small>
-                    {p.gender && <small>{p.gender}</small>}
-                    {p.care_notes && <small>{p.care_notes}</small>}
+                    <small>Room {p.room || "Not assigned"}</small>
                 </span>
             </button>)}
         </div>

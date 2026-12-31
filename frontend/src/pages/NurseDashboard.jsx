@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import PatientDirectory from "../components/PatientDirectory";
+import NurseAlertQueue from "../components/NurseAlertQueue";
 import PatientRequestFeed from "../components/PatientRequestFeed";
 import PatientCarePanels from "../components/PatientCarePanels";
 import NoiseAlertFeed from "../components/NoiseAlertFeed";
@@ -82,8 +83,8 @@ export default function NurseDashboard({ onLogout }) {
             {patientId && <button type="button" className="workspace-button nurse-back" onClick={() => selectPatient(null)}>← Patient directory</button>}
             <div className="workspace-title">
                 <div><span className="workspace-eyebrow">{patientId ? "Patient workspace" : "Care coordination"}</span>
-                    <h1>{selected ? selected.name : patientId ? "Patient details" : "Patient requests"}</h1>
-                    <p>{selected ? `Room ${selected.room || "Not assigned"}${selected.age == null ? "" : ` · Age ${selected.age}`}` : patientId ? "Selected patient record" : "Review confirmed requests and track their response status."}</p>
+                    <h1>{selected ? selected.name : patientId ? "Patient details" : "Nurse alert queue"}</h1>
+                    <p>{selected ? `Room ${selected.room || "Not assigned"}${selected.age == null ? "" : ` · Age ${selected.age}`}` : patientId ? "Selected patient record" : "Review open alerts across patients and track their response status."}</p>
                 </div>
                 {!patientId && <span className="development-label">Development workspace</span>}
             </div>
@@ -93,16 +94,17 @@ export default function NurseDashboard({ onLogout }) {
             </div>
             <NurseAlertSound />
             {patientId && !selected ? <p role="status">{patientError || "Loading patient details…"}</p> :
-                <div className={selected ? "nurse-patient-page" : "workspace-grid"}>
-                    {!selected && <PatientDirectory selected={null} onSelect={selectPatient} />}
+                selected ? <div className="nurse-patient-page">
                     <div className="workspace-content">
-                        {selected && <PatientCarePanels key={selected.id} patient={selected} />}
-                        <NoiseAlertFeed patientId={selected?.id} />
-                        <FaceMonitorAlertFeed patientId={selected?.id} />
-                        <BodyMonitorAlertFeed patientId={selected?.id} />
-                        <PatientRequestFeed key={selected?.id || "all"} patient={selected} onSelectPatient={selectPatient} view={view} onViewChange={setView} />
-
+                        <PatientCarePanels key={selected.id} patient={selected} />
+                        <NoiseAlertFeed patientId={selected.id} />
+                        <FaceMonitorAlertFeed patientId={selected.id} />
+                        <BodyMonitorAlertFeed patientId={selected.id} />
+                        <PatientRequestFeed key={selected.id} patient={selected} onSelectPatient={selectPatient} view={view} onViewChange={setView} />
                     </div>
+                </div> : <div className="workspace-grid">
+                    <PatientDirectory selected={null} onSelect={selectPatient} />
+                    <div className="workspace-content"><NurseAlertQueue /></div>
                 </div>}
             {!patientId && <footer className="workspace-footer">
                 <span>CareBridge · Sample patient communication</span>

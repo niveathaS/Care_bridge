@@ -164,9 +164,9 @@
 }
 .assist-board .need-zone .need-photo,
 .assist-board .need-zone[data-need] .need-photo {
-    display: block; height: 72%; width: auto; max-width: 92%; aspect-ratio: 1;
+    display: block; height: 70%; width: 94%; max-width: 94%; aspect-ratio: auto;
     object-fit: contain; object-position: center; background: transparent;
-    border-radius: 4px; flex: 0 1 auto;
+    border-radius: 4px; flex: 0 0 70%;
 }
 .assist-board .need-label { line-height: 1.15; text-align: center; }
 .assist-page .need-zone[data-need="water"] .need-label { color: #fff; text-shadow: 0 1px 3px #263b48, 0 0 2px #263b48; }
@@ -179,4 +179,50 @@
     .assist-board .need-zone, .assist-board .need-zone[data-need] {
         gap: 4px; padding: 5px 5px 10px; border-radius: 12px;
     }
+}
+
+.assist-header .assist-header-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.assist-header .assist-header-actions a { white-space: nowrap; }
+.assist-header .assist-header-actions { flex-direction: row; }
+.assist-header .assist-header-actions a {
+    position: fixed;
+    top: 12px;
+    right: 18px;
+    z-index: 10;
+    padding: 7px 12px;
+    border: 1px solid var(--theme-line);
+    border-radius: 9px;
+    background: var(--theme-surface);
+}
+.assist-page:has(.gaze-screen) .assist-header-actions a { display: none; }
+.assist-header .assist-brand { display: flex; align-items: center; gap: 12px; }
+.assist-brand img { width: 48px; height: 44px; object-fit: contain; }
+.assist-brand strong { display: block; font-size: 22px; letter-spacing: -.05em; line-height: 1.2; }
+.assist-header .assist-brand h1 { margin: 2px 0 0; font-size: 12px; font-weight: 400; letter-spacing: normal; color: var(--theme-muted); }
+/* Match the nursing workspace header. */
+.assist-page { padding: 0 0 32px; }
+.assist-page .assist-content { max-width: 992px; margin: 0 auto; padding: 6px 16px 0; }
+.assist-content > progress { width: 100%; display: block; accent-color: #167343; }
+.assist-page .assist-header {
+    padding: 14px max(24px, calc((100% - 1392px) / 2));
+    background: var(--theme-surface);
+    border-bottom: 1px solid var(--theme-line);
+    gap: 12px;
+}
+.assist-page .assist-header .assist-header-actions { flex-direction: row; gap: 12px; }
+.assist-page .assist-header .assist-sign-out {
+    position: static; padding: 8px 14px; border: 1px solid var(--theme-line);
+    border-radius: 9px; background: var(--theme-surface); color: var(--theme-text);
+    text-decoration: none; font-size: 14px; font-weight: 600; line-height: 1.5;
+}
+.assist-page .assist-header .assist-sign-out:hover { background: color-mix(in srgb, var(--theme-accent) 12%, var(--theme-surface)); }
+.assist-page:has(.gaze-screen) .assist-header .assist-sign-out { display: none; }
+@media (max-width: 600px) {
+    .assist-page .assist-header { padding: 12px 14px; }
+    .assist-page .assist-header .assist-header-actions { gap: 6px; }
 }
